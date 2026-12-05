@@ -1,0 +1,594 @@
+{
+  "pathBase": "asset-manifest.json이 놓인 폴더",
+  "houseLevels": "levels.json",
+  "towns": {
+    "dorm": {
+      "map": "town_dorm",
+      "icon": "icon_dorm",
+      "plots": 4
+    },
+    "10min": {
+      "map": "town_10min",
+      "icon": "icon_10min",
+      "plots": 4
+    },
+    "diet": {
+      "map": "town_diet",
+      "icon": "icon_diet",
+      "plots": 4
+    },
+    "workout": {
+      "map": "town_workout",
+      "icon": "icon_workout",
+      "plots": 4
+    },
+    "home": {
+      "map": "town_home",
+      "icon": "icon_home",
+      "plots": 4
+    }
+  },
+  "assets": [
+    {
+      "id": "app_icon",
+      "path": "app/app_icon.png",
+      "label": "앱 아이콘",
+      "group": "app",
+      "width": 1024,
+      "height": 1024,
+      "transparent": false,
+      "source": "original",
+      "sha256": "e9ce4884f0d97497f96cd8be34c39038e715fd0f325b251fa4b84a1b07231008"
+    },
+    {
+      "id": "onboarding_first",
+      "path": "app/onboarding_first.png",
+      "label": "첫 식사 촬영 안내",
+      "group": "app",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "korean_revision",
+      "sha256": "bc99a866d099d72af1949dc034f98a00a5b1ab1cf7bcab13bb1cb0b036a0d7b7"
+    },
+    {
+      "id": "room_example",
+      "path": "rooms/room_example.png",
+      "label": "가구를 배치한 반지하 예시",
+      "group": "showcase",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "korean_revision",
+      "sha256": "442c4f7d97c3643187db1fcf2d21bcb67efc1a9ba58640eca98f8325f0317052"
+    },
+    {
+      "id": "bed",
+      "path": "furniture/bed.png",
+      "label": "침대",
+      "group": "furniture",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "original",
+      "sha256": "8d151826021324867c1d6bb45c0e52393bfe57f6cb15f5d96248580584dcab12"
+    },
+    {
+      "id": "rice_table",
+      "path": "furniture/rice_table.png",
+      "label": "밥그릇이 놓인 낮은 밥상",
+      "group": "furniture",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "original",
+      "sha256": "4e3a9f9748f6d379dc98ba7cef3465500c422ae61ea2ad958cfceeb28a04a1fc"
+    },
+    {
+      "id": "mini_fridge",
+      "path": "furniture/mini_fridge.png",
+      "label": "미니 냉장고",
+      "group": "furniture",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "original",
+      "sha256": "e8d0853e2f917516b8af62f0461f12c275cc5a49b2d5c120b80df8d5bc98e44c"
+    },
+    {
+      "id": "microwave_stand",
+      "path": "furniture/microwave_stand.png",
+      "label": "받침대와 전자레인지",
+      "group": "furniture",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "original",
+      "sha256": "ba6ed74287d10ec551d2e7c06c47ba366f0c577ba1c9febd7fdae27b8c83ece9"
+    },
+    {
+      "id": "plant",
+      "path": "furniture/plant.png",
+      "label": "화분",
+      "group": "furniture",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "original",
+      "sha256": "4a0aa26a67762922d0da2095106e22ac04f091b6e93e59aadd96d747a58048a8"
+    },
+    {
+      "id": "round_rug",
+      "path": "furniture/round_rug.png",
+      "label": "원형 러그",
+      "group": "furniture",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "original",
+      "sha256": "426b4102a99a1ebef82ccaf16dca68c4d9c1c3f84979258914797644f60a74de"
+    },
+    {
+      "id": "floor_lamp",
+      "path": "furniture/floor_lamp.png",
+      "label": "스탠드 조명",
+      "group": "furniture",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "original",
+      "sha256": "e077cef38fa9731f6b0f84e7d81348d698ec60f481b8ce5b93c24f7d0310bb43"
+    },
+    {
+      "id": "wall_shelf",
+      "path": "furniture/wall_shelf.png",
+      "label": "책이 꽂힌 벽 선반",
+      "group": "furniture",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "original",
+      "sha256": "2b93c1ab4e827b141cae87b5af512063f8d44ec388b2be3581c0a21328394b3e"
+    },
+    {
+      "id": "wall_poster",
+      "path": "furniture/wall_poster.png",
+      "label": "벽걸이 포스터",
+      "group": "furniture",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "original",
+      "sha256": "e4dfc60a8f815fe8c6a97066df290aee3640053d2a2ca27fb9e5b257a88e7e67"
+    },
+    {
+      "id": "floor_cushion",
+      "path": "furniture/floor_cushion.png",
+      "label": "방석",
+      "group": "furniture",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "original",
+      "sha256": "46fee6216f0c931c7ca561618f2a440b426e5326fa8ca388d1535bc3d494a936"
+    },
+    {
+      "id": "string_lights",
+      "path": "furniture/string_lights.png",
+      "label": "줄전구",
+      "group": "furniture",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "original",
+      "sha256": "4783e9bcbe32950bbda657f8b1febc2658fdd69c394f1b6a7060f46a07f91997"
+    },
+    {
+      "id": "kitchen_counter",
+      "path": "furniture/kitchen_counter.png",
+      "label": "주방 조리대",
+      "group": "furniture",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "original",
+      "sha256": "3c2cca5637c7767fb83f715e4631fdebb3e1493cd2a5693c9dc04ce96051e645"
+    },
+    {
+      "id": "town_dorm",
+      "path": "towns/town_dorm.png",
+      "label": "기숙사 마을",
+      "group": "town",
+      "width": 1536,
+      "height": 1024,
+      "transparent": true,
+      "source": "original",
+      "sha256": "3fcd048fe89baa0914631e3eff338c2ea25b47f18c04ee1f7b077417d6245f83"
+    },
+    {
+      "id": "icon_dorm",
+      "path": "village_ui/icon_dorm.png",
+      "label": "기숙사 아이콘",
+      "group": "town_icon",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "source": "original",
+      "sha256": "b0e6a0f90aa65a32aab636b2240360b5fd56fed62f45377253bb6b64942b8b9c"
+    },
+    {
+      "id": "town_10min",
+      "path": "towns/town_10min.png",
+      "label": "10분 식사 마을",
+      "group": "town",
+      "width": 1536,
+      "height": 1024,
+      "transparent": true,
+      "source": "original",
+      "sha256": "3ac58c9652981b3ed12bb88b893cbc38293cb790ba188a21856aa345b38277b8"
+    },
+    {
+      "id": "icon_10min",
+      "path": "village_ui/icon_10min.png",
+      "label": "10분 식사 아이콘",
+      "group": "town_icon",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "source": "original",
+      "sha256": "90be7627ad089a2ee3463a5d614b56c0cb7e59de6642b5665aa1ec2bc042f468"
+    },
+    {
+      "id": "town_diet",
+      "path": "towns/town_diet.png",
+      "label": "가벼운 식사 마을",
+      "group": "town",
+      "width": 1536,
+      "height": 1024,
+      "transparent": true,
+      "source": "original",
+      "sha256": "98e932412df4484a9672a6842e8630a2066dccf6e185c58addd3652e52a0a4ae"
+    },
+    {
+      "id": "icon_diet",
+      "path": "village_ui/icon_diet.png",
+      "label": "가벼운 식사 아이콘",
+      "group": "town_icon",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "source": "original",
+      "sha256": "ea78d7c87c5362ea7a1f9b0d69bbf5a29caba944fd10096bb2a7f5b380399962"
+    },
+    {
+      "id": "town_workout",
+      "path": "towns/town_workout.png",
+      "label": "운동 마을",
+      "group": "town",
+      "width": 1536,
+      "height": 1024,
+      "transparent": true,
+      "source": "original",
+      "sha256": "7dedcd470e7aba0913b3bc2db389613ae10e489d460d55f50e758fff9d40fe56"
+    },
+    {
+      "id": "icon_workout",
+      "path": "village_ui/icon_workout.png",
+      "label": "운동 아이콘",
+      "group": "town_icon",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "source": "original",
+      "sha256": "9acf98d1e10b104ddefe446f1d5fa0becdbf4cb460d805ae1b6ce7c02f84ab73"
+    },
+    {
+      "id": "town_home",
+      "path": "towns/town_home.png",
+      "label": "집밥 골목 마을",
+      "group": "town",
+      "width": 1536,
+      "height": 1024,
+      "transparent": true,
+      "source": "original",
+      "sha256": "fd34d966151236f7e5df01ad8a95e42a2aebfe39d7a21a92a1b00f170d631a30"
+    },
+    {
+      "id": "icon_home",
+      "path": "village_ui/icon_home.png",
+      "label": "집밥 골목 아이콘",
+      "group": "town_icon",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "source": "original",
+      "sha256": "7fe7e14d53e8c2caaba8a1b787d01e48ac12e30ba7c4105dc7bd6b94f299dc2d"
+    },
+    {
+      "id": "board",
+      "path": "village_ui/board.png",
+      "label": "빈 메모 네 장이 붙은 게시판",
+      "group": "board",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "original",
+      "sha256": "4cd62740064b419b05aac66e17d49f13eba8f2011b75a772fb5119a79e429c73"
+    },
+    {
+      "id": "sticker_tasty",
+      "path": "reactions/sticker_tasty.png",
+      "label": "맛있겠다",
+      "group": "reaction",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "source": "original",
+      "sha256": "6bebef54133e8e03d753eb3ea386bfd8300b1a4c4518318709fdb2cb3ad755f5"
+    },
+    {
+      "id": "sticker_laugh",
+      "path": "reactions/sticker_laugh.png",
+      "label": "이게 뭐야 ㅋㅋ",
+      "group": "reaction",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "source": "original",
+      "sha256": "a97cf08d366672c21123cb71666e34fe87076031414ad9308e54d9e23a3f6133"
+    },
+    {
+      "id": "sticker_clap",
+      "path": "reactions/sticker_clap.png",
+      "label": "고생했다",
+      "group": "reaction",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "source": "original",
+      "sha256": "3c60efbf135d1c8a38bb98975d1939813694e57870cd83b507a21a2bd7368180"
+    },
+    {
+      "id": "sticker_recommend",
+      "path": "reactions/sticker_recommend.png",
+      "label": "이거 추천!",
+      "group": "reaction",
+      "width": 512,
+      "height": 512,
+      "transparent": true,
+      "source": "original",
+      "sha256": "3d1ecb1cf06403cfda1179ba9b2b35ea6e86d4f78a52b0c26485edc984426178"
+    },
+    {
+      "id": "coupon",
+      "path": "reactions/coupon.png",
+      "label": "문구를 얹는 빈 쿠폰",
+      "group": "coupon",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "original",
+      "sha256": "dbfce412c643a7398c1377fa9da071c106b1f83279ac4b5686eb3f8a5ba2fd0a"
+    },
+    {
+      "id": "house_lv01_exterior",
+      "path": "houses/house_lv01_exterior.png",
+      "label": "골목 반지하 원룸 외관",
+      "group": "house_exterior",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "korean_revision",
+      "sha256": "247d3344a9f2662564e95ed852e4ef8102379d2798c70796d2f9a48587f602e6"
+    },
+    {
+      "id": "room_empty",
+      "path": "rooms/room_empty.png",
+      "label": "골목 반지하 원룸 실내",
+      "group": "house_interior",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "korean_revision",
+      "sha256": "f70f6c54b89aefef0473e8604c3000085ae6fca4a8256b5e381919cb9b6e5ec6"
+    },
+    {
+      "id": "house_lv02_exterior",
+      "path": "houses/house_lv02_exterior.png",
+      "label": "골목 1층 원룸 외관",
+      "group": "house_exterior",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "korean_revision",
+      "sha256": "903f023a088286c99199392d770fdb1d9995d35ce0c65f41e1dca6749a284254"
+    },
+    {
+      "id": "house_lv02_interior",
+      "path": "houses/house_lv02_interior.png",
+      "label": "골목 1층 원룸 실내",
+      "group": "house_interior",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "korean_revision",
+      "sha256": "38224e6db2b431efeb8b2addf45202023ea01f9851f524d6e623ae6c422c6657"
+    },
+    {
+      "id": "house_lv03_exterior",
+      "path": "houses/house_lv03_exterior.png",
+      "label": "분리형 벽돌 원룸 외관",
+      "group": "house_exterior",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "korean_revision",
+      "sha256": "eb23407ed83ff5cf9e824fffacdf3f7da11dd68c19c443daccbe7ddb3efbb5dd"
+    },
+    {
+      "id": "house_lv03_interior",
+      "path": "houses/house_lv03_interior.png",
+      "label": "분리형 벽돌 원룸 실내",
+      "group": "house_interior",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "korean_revision",
+      "sha256": "dc4e921f2a6c84b93edc903c662c8ad6ab976268bbe3dd6c120df9d61c7efd22"
+    },
+    {
+      "id": "house_lv04_exterior",
+      "path": "houses/house_lv04_exterior.png",
+      "label": "테라스 옥탑방 외관",
+      "group": "house_exterior",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "korean_revision",
+      "sha256": "5257960701e3998766faadf0b725918d5edd95780eaf632541f613450d16e235"
+    },
+    {
+      "id": "house_lv04_interior",
+      "path": "houses/house_lv04_interior.png",
+      "label": "테라스 옥탑방 실내",
+      "group": "house_interior",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "korean_revision",
+      "sha256": "63f038375e2da11218bdffcdf3427c88c9fb4683a2e92a18cca9c449f5db9686"
+    },
+    {
+      "id": "house_lv05_exterior",
+      "path": "houses/house_lv05_exterior.png",
+      "label": "작은 마당 단독주택 외관",
+      "group": "house_exterior",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "korean_revision",
+      "sha256": "e5d3f0e5b37a743cdb3bfe20674d96a24007b0c8f64028a57e585708c9471c2a"
+    },
+    {
+      "id": "house_lv05_interior",
+      "path": "houses/house_lv05_interior.png",
+      "label": "작은 마당 단독주택 실내",
+      "group": "house_interior",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "korean_revision",
+      "sha256": "c1649bef2fe1e9e02c5a6a6acaa41b1df26a038decf78812885703800bb1961d"
+    },
+    {
+      "id": "house_lv06_exterior",
+      "path": "houses/house_lv06_exterior.png",
+      "label": "ㄱ자 마당집 외관",
+      "group": "house_exterior",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "korean_revision",
+      "sha256": "090fffba9c4cb4a0714243ade39ed382a4fd1a75f6c6ee41d2bfd9b95d216807"
+    },
+    {
+      "id": "house_lv06_interior",
+      "path": "houses/house_lv06_interior.png",
+      "label": "ㄱ자 마당집 실내",
+      "group": "house_interior",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "korean_revision",
+      "sha256": "43458ae965afa80896c0fff90bd3fb40fd95078dd152b1a26a9143e547f7c389"
+    },
+    {
+      "id": "house_lv07_exterior",
+      "path": "houses/house_lv07_exterior.png",
+      "label": "계단 있는 이층 양옥 외관",
+      "group": "house_exterior",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "korean_revision",
+      "sha256": "9b10910f91ad5e4470561f029e28da7a9636209772c7497b620a4852f78a8a3b"
+    },
+    {
+      "id": "house_lv07_interior",
+      "path": "houses/house_lv07_interior.png",
+      "label": "계단 있는 이층 양옥 실내",
+      "group": "house_interior",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "korean_revision",
+      "sha256": "f3def76cbf5247955258e868f29b221e9f68766a14abc7a7a027ce5f4d6288e9"
+    },
+    {
+      "id": "house_lv08_exterior",
+      "path": "houses/house_lv08_exterior.png",
+      "label": "온실 별채 주택 외관",
+      "group": "house_exterior",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "korean_revision",
+      "sha256": "10d1f92ac940378799ef08174c5daca290b1fc6b316b1158b1f6c979c5e4dc90"
+    },
+    {
+      "id": "house_lv08_interior",
+      "path": "houses/house_lv08_interior.png",
+      "label": "온실 별채 주택 실내",
+      "group": "house_interior",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "korean_revision",
+      "sha256": "8c8c7e8cb812422ff02a764f754c6845c34b7b4bf0f3af26318139b1a46bd6d5"
+    },
+    {
+      "id": "house_lv09_exterior",
+      "path": "houses/house_lv09_exterior.png",
+      "label": "안뜰을 품은 큰집 외관",
+      "group": "house_exterior",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "original",
+      "sha256": "530da00de030e7b53ed9b784de0404522ca1ca211a7bb62f5949a323df9af6de"
+    },
+    {
+      "id": "house_lv09_interior",
+      "path": "houses/house_lv09_interior.png",
+      "label": "안뜰을 품은 큰집 실내",
+      "group": "house_interior",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "original",
+      "sha256": "09e32337bc3da8dcec3ce71a318522e1a30179874170eeb2f15a16e34a283d27"
+    },
+    {
+      "id": "house_lv10_exterior",
+      "path": "houses/house_lv10_exterior.png",
+      "label": "경복궁 근정전 외관",
+      "group": "house_exterior",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "geunjeongjeon_revision",
+      "sha256": "91122ee0cd7c0f772466dc66ba201b0131557eed18616d2d2abda3874b93bd73"
+    },
+    {
+      "id": "house_lv10_interior",
+      "path": "houses/house_lv10_interior.png",
+      "label": "경복궁 근정전 실내",
+      "group": "house_interior",
+      "width": 1024,
+      "height": 1024,
+      "transparent": true,
+      "source": "geunjeongjeon_revision",
+      "sha256": "6ac130f04c3d4e830ee388b02856da101897065be780f9af0b3be146618f4e75"
+    }
+  ]
+}

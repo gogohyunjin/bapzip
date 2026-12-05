@@ -1,0 +1,92 @@
+[
+  {
+    "level": 1,
+    "name": "골목 반지하 원룸",
+    "planned_grid": "4×4",
+    "exterior": "houses/house_lv01_exterior.png",
+    "interior": "rooms/room_empty.png",
+    "relative_world_width": 0.36,
+    "description": "골목 아래로 내려가는 계단과 천장 가까이 난 낮은 창"
+  },
+  {
+    "level": 2,
+    "name": "골목 1층 원룸",
+    "planned_grid": "5×4",
+    "exterior": "houses/house_lv02_exterior.png",
+    "interior": "houses/house_lv02_interior.png",
+    "relative_world_width": 0.43,
+    "description": "길과 현관의 높이가 같아지고 창이 눈높이까지 커져요"
+  },
+  {
+    "level": 3,
+    "name": "분리형 벽돌 원룸",
+    "planned_grid": "5×5",
+    "exterior": "houses/house_lv03_exterior.png",
+    "interior": "houses/house_lv03_interior.png",
+    "relative_world_width": 0.51,
+    "description": "길쭉해진 집 한쪽에 미닫이문으로 나뉜 주방이 생겨요"
+  },
+  {
+    "level": 4,
+    "name": "테라스 옥탑방",
+    "planned_grid": "6×5",
+    "exterior": "houses/house_lv04_exterior.png",
+    "interior": "houses/house_lv04_interior.png",
+    "relative_world_width": 0.56,
+    "description": "외부 철계단을 오르면 원룸 앞에 옥상이 펼쳐져요"
+  },
+  {
+    "level": 5,
+    "name": "작은 마당 단독주택",
+    "planned_grid": "6×6",
+    "exterior": "houses/house_lv05_exterior.png",
+    "interior": "houses/house_lv05_interior.png",
+    "relative_world_width": 0.625,
+    "description": "옥상 대신 대문 안쪽에 내 마당과 툇마루가 생겨요"
+  },
+  {
+    "level": 6,
+    "name": "ㄱ자 마당집",
+    "planned_grid": "7×6",
+    "exterior": "houses/house_lv06_exterior.png",
+    "interior": "houses/house_lv06_interior.png",
+    "relative_world_width": 0.7,
+    "description": "방 한 칸이 옆으로 붙어 마당을 두 면에서 감싸요"
+  },
+  {
+    "level": 7,
+    "name": "계단 있는 이층 양옥",
+    "planned_grid": "7×7",
+    "exterior": "houses/house_lv07_exterior.png",
+    "interior": "houses/house_lv07_interior.png",
+    "relative_world_width": 0.76,
+    "description": "바닥을 한 층 올려 아래층 생활공간과 위층 방을 나눠요"
+  },
+  {
+    "level": 8,
+    "name": "온실 별채 주택",
+    "planned_grid": "9×7",
+    "exterior": "houses/house_lv08_exterior.png",
+    "interior": "houses/house_lv08_interior.png",
+    "relative_world_width": 0.82,
+    "description": "본채 옆에 유리 온실과 낮은 별채가 연결돼요"
+  },
+  {
+    "level": 9,
+    "name": "안뜰을 품은 큰집",
+    "planned_grid": "10×8",
+    "exterior": "houses/house_lv09_exterior.png",
+    "interior": "houses/house_lv09_interior.png",
+    "relative_world_width": 0.9,
+    "description": "양쪽 날개와 중앙 테라스가 안뜰을 둘러싸요"
+  },
+  {
+    "level": 10,
+    "name": "경복궁 근정전",
+    "planned_grid": "10×10",
+    "exterior": "houses/house_lv10_exterior.png",
+    "interior": "houses/house_lv10_interior.png",
+    "relative_world_width": 1,
+    "description": "겹지붕을 열면 단청과 일월오봉도 문양이 둘러싼 넓은 마루가 보여요"
+  }
+]

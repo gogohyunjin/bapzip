@@ -1,0 +1,275 @@
+:root{color-scheme:light;
+  --bg:#FFF7EA; --ink:#2A211B; --sub:#6E6157; --line:#E6D6BD; --card:#FFFDF8;
+  --tomato:#FF6B3D; --tomato-soft:#FFE3D6; --leaf:#2FA36B; --butter:#FFC93C; --sky:#4C8DF6;
+  --sea:#69BFDD; --sea-deep:#4FAED0;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;word-break:keep-all}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid #C9A27C;background:var(--tomato);color:#fff;border-radius:10px;padding:8px 14px;font-weight:700}
+button.ghost{background:var(--card);color:var(--ink)}
+button.small{padding:5px 10px;font-size:13px}
+button:disabled{opacity:.5;cursor:default}
+[hidden]{display:none!important}
+
+/* 마을 화면일 때는 지도가 화면 전체를 쓴다 */
+body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+body.village-mode{height:100vh;height:100dvh;overflow:hidden}
+main{flex:1;display:flex;flex-direction:column;min-height:0}
+
+.top{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;padding:8px 16px;background:rgba(255,247,234,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(6px);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;font-size:20px}
+.brand img{width:32px;height:32px;border-radius:9px}
+.brand span{color:var(--tomato)}
+#towns{display:flex;gap:6px;flex-wrap:wrap}
+.town-btn{position:relative;display:flex;align-items:center;gap:6px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:4px 12px 4px 4px;font-weight:600}
+.town-btn img{width:30px;height:30px}
+.town-btn[aria-current=true]{border-color:var(--tomato);background:var(--tomato-soft)}
+.town-btn .home-dot{position:absolute;top:-5px;right:-4px;background:var(--tomato);color:#fff;font-size:10px;line-height:1;padding:3px 4px;border-radius:999px}
+
+h1,h2{margin:0}
+.hint{color:var(--sub);font-size:13px;text-align:center;margin:10px 0 0}
+
+/* ---------- 군도 지도 ---------- */
+#village{position:relative;flex:1;min-height:0}
+#viewport{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;
+  background:var(--sea)}
+#viewport.panning{cursor:grabbing}
+/* world 는 지도 픽셀 단위. 카메라는 transform 으로만 움직인다 */
+#world{position:absolute;left:0;top:0;transform-origin:0 0;
+  --s:1;--inv:1;--cut:0;--tag:0;
+  background-color:var(--sea);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cg fill='%23A9DDEE' fill-opacity='.55'%3E%3Crect x='8' y='14' width='18' height='3'/%3E%3Crect x='14' y='11' width='8' height='3'/%3E%3Crect x='58' y='54' width='22' height='3'/%3E%3Crect x='64' y='51' width='9' height='3'/%3E%3Crect x='30' y='82' width='12' height='3'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 50% 50%,rgba(255,255,255,.12),rgba(0,0,0,0) 70%);
+  background-size:96px 96px,100% 100%}
+/* 섬: 바닥(1/3 해상도 픽셀아트) · 언덕 마을 · 나무는 모두 world 위의 그림 */
+#world>img{position:absolute;display:block;pointer-events:none;-webkit-user-drag:none;max-width:none}
+#world>.terrain,#world>.tree{image-rendering:pixelated}
+#world.px>.center{image-rendering:pixelated}
+.giant-board{position:absolute;padding:0;border:0;background:none;border-radius:0;pointer-events:none;line-height:0}
+.giant-board img{display:block;width:100%;pointer-events:none;-webkit-user-drag:none}
+.giant-board .hit{position:absolute;pointer-events:auto;cursor:pointer}
+.giant-board:hover img,.giant-board:focus-visible img{filter:drop-shadow(0 0 10px rgba(255,201,60,.95))}
+.giant-board:focus-visible{outline:none}
+.giant-board .wlabel{left:50%;background:var(--ink);color:#fff;font-size:14px;font-weight:800;padding:4px 12px;border-radius:999px}
+
+/* 화면 크기가 고정된 라벨: world 배율의 역수로 되돌린다 */
+.wlabel{position:absolute;transform-origin:50% 100%;transform:translate(-50%,-100%) scale(var(--inv));white-space:nowrap;pointer-events:none;line-height:1.2}
+.island-name{z-index:9000;display:flex;align-items:center;gap:6px;background:rgba(255,253,248,.95);border:1px solid var(--line);border-radius:999px;padding:3px 12px 3px 4px;font-weight:800;font-size:15px;box-shadow:0 2px 0 rgba(42,33,27,.15);opacity:calc(1 - var(--cut))}
+.island-name img{width:26px;height:26px}
+.island-name.mine{border-color:var(--tomato)}
+.island-name .me{background:var(--tomato);color:#fff;border-radius:999px;font-size:11px;padding:1px 7px}
+
+/* 집 */
+.house-btn{position:absolute;padding:0;border:0;background:none;border-radius:0;line-height:0;pointer-events:none;transform-origin:50% 100%}
+.house-btn .hit{position:absolute;pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;border-radius:0}
+.house-btn.mine .hit{cursor:grab}
+.house-btn:focus-visible{outline:none}
+.house-btn:focus-visible .hb,.house-btn:hover .hb{filter:drop-shadow(0 0 6px rgba(255,107,61,.85))}
+.hb{position:relative;width:100%;aspect-ratio:1/1;isolation:isolate}
+.hb>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+/* 확대할수록(--cut 0→1) 지붕(외관)이 들려 사라지고 실내가 드러난다 */
+.hb .ext{z-index:2;opacity:calc(1 - var(--cut));transform:translateY(calc(var(--cut) * -14%))}
+.hb .int{z-index:1;opacity:var(--cut)}
+.hb .hb-furn{position:absolute;inset:0;z-index:1;opacity:var(--cut);pointer-events:none}
+.house-btn .flag{z-index:3;background:var(--tomato);color:#fff;font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;box-shadow:0 2px 0 rgba(42,33,27,.25)}
+.house-btn .tag{z-index:3;opacity:var(--tag);background:rgba(255,253,248,.94);color:var(--ink);font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--line)}
+.house-btn.mine.lifted .hb{transform:translateY(-6%) scale(1.04);filter:drop-shadow(0 18px 10px rgba(0,0,0,.25))}
+.house-btn.mine.bad .hb{filter:drop-shadow(0 0 8px rgba(220,40,40,.95)) saturate(.6)}
+.house-btn.mine.hop .hb{animation:hop .45s cubic-bezier(.3,1.6,.5,1)}
+.house-btn.away{visibility:hidden}
+@keyframes hop{0%{transform:translateY(-10%) scale(1.04,.96)}55%{transform:translateY(0) scale(1.06,.92)}100%{transform:none}}
+.drop-ring{position:absolute;border:3px dashed #fff;border-radius:50%;pointer-events:none;opacity:.9;z-index:500}
+.drop-ring.bad{border-color:#E8443A}
+
+/* 가구 (집 화면과 지도의 확대 화면이 같은 규칙을 쓴다) */
+.fi{position:absolute;transform:translate(-50%,-100%);touch-action:none;cursor:grab}
+.fi .fi-in{position:absolute;inset:0;overflow:hidden}
+.fi .fi-in img{position:absolute;max-width:none;pointer-events:none;-webkit-user-drag:none}
+.fi.flip .fi-in{transform:scaleX(-1)}
+.fi.sel{outline:2px dashed var(--tomato);outline-offset:3px;border-radius:6px}
+.fi.dragging{cursor:grabbing}
+.readonly .fi,.hb .fi{cursor:default}
+
+/* 게시판 · 공항 */
+.airport{position:absolute;width:420px;height:270px;padding:0;border:0;background:none;border-radius:0;pointer-events:none}
+.airport svg{display:block;width:100%;height:100%;overflow:visible}
+.airport svg .solid{pointer-events:visiblePainted;cursor:pointer}
+.airport:hover svg,.airport:focus-visible svg{filter:drop-shadow(0 0 6px rgba(255,201,60,.95))}
+.airport:focus-visible{outline:none}
+.airport .wlabel{left:50%;top:-2px;background:#21324A;color:#FFD86B;font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px;letter-spacing:.02em}
+.airport.away .parked{opacity:0}
+
+/* 비행 */
+#flight{position:absolute;left:0;top:0;z-index:20000;pointer-events:none}
+#flight .fl{position:absolute;left:0;top:0;transform-origin:0 0}
+#flight .fl-shadow{opacity:.22}
+#flight .fl-house{position:absolute;left:0;top:0}
+#flight .fl-house img{display:block;width:100%}
+
+/* 지도 위 고정 UI */
+.level-pick{display:flex;align-items:center;gap:6px;font-weight:700;font-size:13px;margin-top:10px;color:#5B3F25}
+.level-pick small{font-weight:500;opacity:.7}
+.level-pick select{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:5px 8px;background:var(--card)}
+.cam-tools{position:absolute;right:12px;bottom:16px;z-index:30;display:flex;flex-direction:column;gap:6px}
+.cam-tools button{width:44px;height:44px;padding:0;font-size:20px;line-height:1;background:var(--card);color:var(--ink);border-color:var(--line);box-shadow:0 2px 0 rgba(42,33,27,.15)}
+.map-hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:29;margin:0;max-width:calc(100% - 90px);background:rgba(42,33,27,.82);color:#fff;font-size:12.5px;padding:6px 14px;border-radius:999px;text-align:center;pointer-events:none;transition:opacity .4s}
+.map-hint b{color:var(--butter)}
+.map-hint.fade{opacity:0}
+
+/* 집 화면 */
+#house{width:100%;max-width:1180px;margin:0 auto;padding:16px}
+.house-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.house-title{flex:1;text-align:center}
+.house-title p{margin:2px 0 0;color:var(--sub);font-size:13px}
+/* 외관·실내 공통 정사각형. contain 만 쓰고 잘라내거나 확대하지 않는다 → 10단계 근정전 접점(982px)이 그대로 맞는다 */
+.stage{position:relative;width:min(100%,640px,calc(100vh - 250px));aspect-ratio:1/1;margin:0 auto;background:radial-gradient(circle at 50% 60%,#FFFDF8 0,#F6E9D3 75%);border-radius:18px;border:1px solid var(--line);overflow:visible;touch-action:none}
+.stage .layer{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:opacity .35s ease;user-select:none;pointer-events:none;-webkit-user-drag:none}
+.stage[data-mode=interior] .ext{opacity:0}
+.stage[data-mode=exterior] .int,.stage[data-mode=exterior] .furn-layer{opacity:0;pointer-events:none}
+.furn-layer{position:absolute;inset:0;transition:opacity .35s ease}
+
+.tools{max-width:820px;margin:10px auto 0;display:flex;flex-direction:column;gap:8px;align-items:center}
+.selected-tools{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 14px}
+.selected-tools span{font-weight:700;font-size:14px;margin-right:4px}
+.selected-tools button{padding:4px 12px;font-size:13px}
+.palette{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:100%;padding:4px 2px}
+.pal{flex:0 0 auto;width:78px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:6px 4px;font-weight:500;font-size:11px;line-height:1.25}
+.pal .thumb{position:relative;width:56px;height:48px;margin:0 auto 3px;overflow:hidden}
+.pal .thumb img{position:absolute;max-width:none}
+.pal:hover{border-color:var(--tomato)}
+
+/* 집 화면: 왼쪽 집 · 오른쪽 소개 게시판과 요리일기 (좁은 화면에선 아래로) */
+.house-body{display:grid;gap:18px;align-items:start}
+@media (min-width:960px){
+  .house-body{grid-template-columns:minmax(0,1fr) 380px}
+  .profile{position:sticky;top:72px;max-height:calc(100dvh - 150px);overflow:auto;padding-right:4px}
+}
+.profile{display:flex;flex-direction:column;gap:14px;min-width:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* 소개 게시판: 코르크판 위에 핀으로 꽂은 메모 */
+.intro-board{background:#D9AE76 radial-gradient(rgba(120,72,30,.18) 1px,transparent 1.6px) 0 0/9px 9px;border:7px solid #9A6A3E;border-radius:14px;padding:12px 14px 14px;box-shadow:inset 0 2px 6px rgba(0,0,0,.18),0 3px 0 rgba(42,33,27,.15)}
+.board-label{margin:0 0 10px;display:inline-block;background:#5B3F25;color:#FFF3DE;font-size:13px;font-weight:800;padding:3px 12px;border-radius:999px}
+.note{position:relative;background:#FFF6C9;border-radius:4px;padding:16px 14px 12px;box-shadow:0 3px 6px rgba(60,35,10,.25);transform:rotate(-.8deg)}
+.pin{position:absolute;top:-7px;left:50%;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#FF9A7A,var(--tomato) 55%,#B8401C);box-shadow:0 2px 2px rgba(0,0,0,.3)}
+.intro-text{margin:0;font-size:15px;line-height:1.55;font-weight:600}
+.intro-text.empty{color:var(--sub);font-weight:500}
+.intro-edit textarea,#menu-memo{display:block;width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;resize:vertical;background:#fff}
+.intro-edit-row{display:flex;justify-content:flex-end;gap:6px;margin-top:6px}
+.intro-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.intro-tags span{font-size:12px;font-weight:700;color:#7A4B1E;background:rgba(217,174,118,.35);padding:1px 8px;border-radius:999px}
+.note #intro-edit-btn{margin-top:10px}
+.intro-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 0}
+.intro-stats div{background:rgba(255,253,248,.92);border-radius:10px;padding:6px 10px}
+.intro-stats .fav{grid-column:1/-1}
+.intro-stats dt{font-size:11.5px;color:var(--sub);font-weight:700}
+.intro-stats dd{margin:0;font-size:20px;font-weight:800;line-height:1.25}
+.intro-stats .fav dd{font-size:15px}
+.intro-stats small{font-size:12px;font-weight:600;margin-left:2px;color:var(--sub)}
+
+/* 요리일기: 날짜 칸 + 그날 먹은 끼니 */
+.diary{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 12px 6px}
+.diary-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.diary-head h3{margin:0;font-size:17px;flex:1}
+.diary-month{position:sticky;top:-1px;z-index:1;margin:8px 0 4px;padding:4px 2px;font-size:13px;color:var(--sub);background:var(--card)}
+.diary-day{display:grid;grid-template-columns:52px 1fr;gap:10px;padding:10px 0;border-top:1px dashed var(--line)}
+.diary-day .date{text-align:center;line-height:1.1}
+.diary-day .date b{display:block;font-size:24px}
+.diary-day .date span{font-size:11.5px;color:var(--sub)}
+.diary-day .date em{display:block;margin:4px auto 0;width:fit-content;font-style:normal;font-size:11px;font-weight:800;color:#fff;background:var(--tomato);padding:1px 7px;border-radius:999px}
+.diary-day.today .date b{color:var(--tomato)}
+.meals{display:flex;flex-direction:column;gap:8px;min-width:0}
+.diary-entry{display:grid;grid-template-columns:54px 1fr;gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px}
+.diary-entry .ph{width:54px;height:54px;border-radius:9px;background:var(--tomato-soft) center/cover;display:grid;place-items:center;font-size:26px}
+.diary-entry .body{min-width:0}
+.diary-entry .entry-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.diary-entry h5{margin:0;font-size:14.5px}
+.diary-entry .meal{font-size:11px;font-weight:800;color:#7A4B1E;background:#FFEFC2;padding:0 7px;border-radius:999px}
+.diary-entry .memo{margin:2px 0 0;font-size:13px}
+.diary-entry .ing{margin:2px 0 0;font-size:12px;color:var(--sub)}
+.diary-entry .cart{margin-top:6px}
+.diary-empty{text-align:center;padding:18px 8px}
+.diary-empty p{color:var(--sub);font-size:13px;margin:4px 0 10px}
+
+/* 하단 바 */
+.bottom-bar{position:sticky;bottom:0;z-index:60;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;align-items:end;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:rgba(255,247,234,.97);border-top:1px solid var(--line);backdrop-filter:blur(6px)}
+.bottom-bar button{display:flex;flex-direction:column;align-items:center;gap:1px;background:none;border:0;border-radius:12px;color:var(--sub);padding:4px 2px;font-size:12px;font-weight:700;min-height:48px}
+.bottom-bar button i{font-style:normal;font-size:20px;line-height:1.2}
+.bottom-bar button[aria-current]{color:var(--tomato);background:var(--tomato-soft)}
+.bottom-bar .write{background:var(--tomato);color:#fff;border:1px solid #C9A27C;margin-top:-18px;min-height:62px;box-shadow:0 3px 0 rgba(42,33,27,.2)}
+.bottom-bar .write:hover{filter:brightness(1.05)}
+@media (min-width:700px){.bottom-bar{grid-template-columns:repeat(5,minmax(0,120px));justify-content:center}}
+
+.meal-pick{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.meal-pick label{cursor:pointer}
+.meal-pick input{position:absolute;opacity:0}
+.meal-pick label{border:1px solid var(--line);border-radius:999px;padding:4px 14px;font-weight:700;font-size:13px;background:#fff}
+.meal-pick label:has(input:checked){border-color:var(--tomato);background:var(--tomato-soft);color:var(--tomato)}
+.meal-pick label:has(input:focus-visible){outline:2px solid var(--tomato);outline-offset:2px}
+#menu-ing,#menu-memo{margin-top:8px}
+
+/* 대화상자 */
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);padding:18px;max-width:min(680px,94vw);width:100%}
+dialog::backdrop{background:rgba(42,33,27,.45)}
+.dlg-head{display:flex;gap:12px;align-items:center}
+.dlg-head p{margin:2px 0 0;color:var(--sub);font-size:13px}
+.dlg-head .close{margin-left:auto;flex:0 0 auto}
+.board-art{width:84px;height:84px;object-fit:contain}
+.dlg-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.posts{display:grid;gap:10px;margin-top:12px;max-height:60vh;overflow:auto}
+.post{display:grid;grid-template-columns:72px 1fr;gap:10px;border:1px solid var(--line);border-radius:14px;padding:10px;background:#fff}
+.post .ph{width:72px;height:72px;border-radius:10px;background:var(--tomato-soft) center/cover;display:grid;place-items:center;font-size:30px}
+.post h3{margin:0;font-size:15px}
+.post .meta{color:var(--sub);font-size:12px}
+.post .ing{font-size:13px;margin:4px 0}
+.post .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.react{display:flex;align-items:center;gap:3px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:2px 9px 2px 3px;font-size:12px;font-weight:600}
+.react img{width:24px;height:24px}
+.react[aria-pressed=true]{border-color:var(--tomato);background:var(--tomato-soft)}
+.cart{background:var(--leaf);border-color:var(--leaf);font-size:12px;padding:4px 10px}
+
+#air-dlg{max-width:560px}
+.air-badge{width:56px;height:56px;flex:0 0 auto;border-radius:14px;background:#21324A;color:#FFD86B;display:grid;place-items:center;font-size:28px}
+.fids{margin-top:14px;background:#1B2638;border-radius:14px;padding:6px;font-variant-numeric:tabular-nums}
+.fids-row{display:grid;grid-template-columns:62px 1fr 64px 76px;gap:8px;align-items:center;padding:8px 8px;border-radius:9px;color:#F3EBDD}
+.fids-row+.fids-row{border-top:1px solid rgba(255,255,255,.07)}
+.fids-head{color:#8FA3BF;font-size:11px;font-weight:700;padding:4px 8px}
+.fids-row .code{font-family:ui-monospace,"SF Mono",Menlo,monospace;color:#FFD86B;font-weight:700;font-size:13px}
+.fids-row .dest{display:flex;align-items:center;gap:6px;font-weight:700}
+.fids-row .dest img{width:26px;height:26px}
+.fids-row .st{font-size:12px;color:#7BE0A4;font-weight:700}
+.fids-row .st.here{color:#8FA3BF}
+.fids-row button{padding:6px 0;font-size:13px;background:var(--butter);border-color:var(--butter);color:#2A211B}
+
+.onboarding-art{display:block;width:180px;height:180px;object-fit:contain;margin:0 auto}
+#upload-dlg{max-width:420px;text-align:center}
+#upload-dlg p{color:var(--sub);margin:4px 0 12px}
+.file{display:inline-block;border:1px dashed var(--tomato);border-radius:10px;padding:8px 14px;cursor:pointer;color:var(--tomato);font-weight:700}
+.file input{display:none}
+#menu-name,#menu-ing{display:block;width:100%;margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+#coupon-dlg{max-width:460px;text-align:center}
+.coupon{position:relative;aspect-ratio:1/1;width:100%;margin:-60px 0 -70px}
+.coupon img{width:100%;height:100%;object-fit:contain}
+/* coupon.png 의 빈 칸(가로 30~90%, 세로 42~58%) 위에 문구 */
+.coupon-text{position:absolute;left:31%;right:10%;top:42%;bottom:42%;display:flex;flex-direction:column;justify-content:center;text-align:left}
+.coupon-text small{font-size:12px;color:var(--sub);font-weight:700}
+.coupon-text b{font-size:clamp(20px,6vw,30px);color:var(--tomato)}
+
+#toast{position:fixed;left:50%;bottom:70px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:8px 16px;border-radius:999px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:99;max-width:calc(100% - 32px);text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:640px){
+  .top{padding:6px 12px;gap:8px}
+  .brand{font-size:17px}
+  .brand img{width:26px;height:26px}
+  .town-btn span{display:none}
+  .town-btn{padding:3px}
+  .town-btn img{width:26px;height:26px}
+  .map-hint{left:12px;right:68px;transform:none;max-width:none;border-radius:12px;font-size:12px}
+  .fids-row{grid-template-columns:52px 1fr 60px}
+  .fids-row button{grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce){
+  .house-btn.mine.hop .hb{animation:none}
+}

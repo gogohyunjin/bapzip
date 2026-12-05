@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>밥.zip</title>
+<link rel="icon" href="assets/app/app_icon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="village-mode">
+<header class="top">
+  <div class="brand"><img id="app-icon" alt=""><b>밥<span>.zip</span></b></div>
+  <nav id="towns" aria-label="마을 구경 가기"></nav>
+</header>
+
+<main>
+  <!-- 군도: 마을 다섯 개가 바다 위 섬으로 한 지도에 있다. 끌어서 이동, 휠·핀치로 확대 -->
+  <section id="village" class="view">
+    <div id="viewport" aria-label="마을 지도. 끌어서 이동하고 휠이나 두 손가락으로 확대해요">
+      <div id="world"></div>
+    </div>
+
+    <div class="cam-tools" role="group" aria-label="지도 보기">
+      <button type="button" id="zoom-in" aria-label="확대">＋</button>
+      <button type="button" id="zoom-out" aria-label="축소">－</button>
+      <button type="button" id="go-home" aria-label="내 집으로">⌂</button>
+      <button type="button" id="go-all" aria-label="전체 보기">⤢</button>
+    </div>
+    <p class="map-hint" id="map-hint">내 집을 <b>끌어서</b> 아무 땅에나 옮겨요 · 조금만 <b>확대</b>해도 집 안이 보여요 · <b>공항</b>에서 옆 마을로 이사</p>
+  </section>
+
+  <!-- 집 (외관 ↔ 실내) -->
+  <section id="house" class="view" hidden>
+    <div class="house-head">
+      <button type="button" id="back" class="ghost">← 마을로</button>
+      <div class="house-title"><h2 id="house-title"></h2><p id="house-desc"></p></div>
+      <button type="button" id="toggle-view" class="ghost">외관 보기</button>
+    </div>
+    <div class="house-body">
+    <div class="house-main">
+    <!-- 외관과 실내는 같은 정사각형 안에서 contain 으로만 맞춘다. 잘라내기·확대 없음 -->
+    <div class="stage" id="stage">
+      <img class="layer ext" id="stage-ext" alt="">
+      <img class="layer int" id="stage-int" alt="">
+      <div class="furn-layer" id="furn-layer"></div>
+    </div>
+    <div class="tools" id="tools">
+      <div class="selected-tools" id="selected-tools" hidden>
+        <span id="selected-name"></span>
+        <button type="button" id="flip">좌우 반전</button>
+        <button type="button" id="remove">빼기</button>
+      </div>
+      <div class="palette" id="palette" aria-label="가구 목록"></div>
+      <button type="button" id="clear" class="ghost small">방 비우기</button>
+    </div>
+    </div>
+
+    <!-- 집주인 소개 게시판 + 날짜별 요리일기 (이웃 집·내 집 공통) -->
+    <aside class="profile" aria-label="집주인 소개와 요리일기">
+      <section class="intro-board" aria-labelledby="intro-title">
+        <h3 id="intro-title" class="board-label"></h3>
+        <div class="note">
+          <i class="pin" aria-hidden="true"></i>
+          <p id="intro-text" class="intro-text"></p>
+          <div id="intro-edit" class="intro-edit" hidden>
+            <label for="intro-input" class="sr">소개 글</label>
+            <textarea id="intro-input" maxlength="80" rows="3" placeholder="이웃에게 나를 소개해요 (예: 전자레인지 하나로 버티는 자취 2년 차)"></textarea>
+            <div class="intro-edit-row"><button type="button" class="ghost small" id="intro-cancel">취소</button><button type="button" class="small" id="intro-save">저장</button></div>
+          </div>
+          <div id="intro-tags" class="intro-tags"></div>
+          <button type="button" class="ghost small" id="intro-edit-btn" hidden>소개 고치기</button>
+        </div>
+        <dl id="intro-stats" class="intro-stats"></dl>
+        <label class="level-pick" id="level-pick" hidden>집 단계 <small>(데모)</small>
+          <select id="level-select" aria-label="내 집 단계"></select>
+        </label>
+      </section>
+
+      <section class="diary" aria-labelledby="diary-title">
+        <div class="diary-head">
+          <h3 id="diary-title"></h3>
+          <button type="button" class="small" id="diary-add" hidden>＋ 오늘 한 끼 기록</button>
+        </div>
+        <div id="diary-list" class="diary-list"></div>
+      </section>
+    </aside>
+    </div>
+  </section>
+</main>
+
+<!-- 하단 바: 어디서든 바로 가기 -->
+<nav class="bottom-bar" aria-label="바로 가기">
+  <button type="button" data-go="map"><i aria-hidden="true">🗺️</i><span>마을 지도</span></button>
+  <button type="button" data-go="board"><i aria-hidden="true">📌</i><span>게시판</span></button>
+  <button type="button" data-go="write" class="write"><i aria-hidden="true">✍️</i><span>밥일지 쓰기</span></button>
+  <button type="button" data-go="home"><i aria-hidden="true">🏠</i><span>내 집</span></button>
+  <button type="button" data-go="air"><i aria-hidden="true">✈️</i><span>공항</span></button>
+</nav>
+
+<!-- 게시판 -->
+<dialog id="board-dlg">
+  <div class="dlg-head">
+    <img id="board-img" alt="" class="board-art">
+    <div><h2 id="board-title"></h2><p>이웃이 오늘 먹은 한 끼. 마음에 들면 재료를 바로 담아요.</p></div>
+    <button type="button" class="ghost close" data-close>닫기</button>
+  </div>
+  <div id="posts" class="posts"></div>
+  <div class="dlg-foot"><button type="button" id="post-mine">밥일지 쓰고 올리기</button></div>
+</dialog>
+
+<!-- 공항: 출발 안내판 -->
+<dialog id="air-dlg">
+  <div class="dlg-head">
+    <div class="air-badge" aria-hidden="true">✈</div>
+    <div><h2 id="air-title">밥.zip 공항</h2><p id="air-sub"></p></div>
+    <button type="button" class="ghost close" data-close>닫기</button>
+  </div>
+  <div class="fids" role="table" aria-label="출발 안내">
+    <div class="fids-row fids-head" role="row"><span role="columnheader">편명</span><span role="columnheader">목적지</span><span role="columnheader">상태</span><span></span></div>
+    <div id="flights"></div>
+  </div>
+</dialog>
+
+<!-- 밥일지 쓰기 (첫 식사 안내 겸용) -->
+<dialog id="upload-dlg">
+  <img id="onboarding-img" alt="" class="onboarding-art">
+  <h2 id="upload-title">오늘의 밥일지 쓰기</h2>
+  <p>사진 한 장과 메뉴 이름이면 끝. 내 집 요리일기와 마을 게시판에 함께 올라가고, B마트 자취생 수혈 쿠폰이 와요.</p>
+  <div class="meal-pick" role="radiogroup" aria-label="언제 먹었나요">
+    <label><input type="radio" name="meal" value="아침">아침</label>
+    <label><input type="radio" name="meal" value="점심">점심</label>
+    <label><input type="radio" name="meal" value="저녁" checked>저녁</label>
+    <label><input type="radio" name="meal" value="야식">야식</label>
+  </div>
+  <label class="file"><input type="file" id="photo" accept="image/*" capture="environment">사진 고르기</label>
+  <input type="text" id="menu-name" placeholder="메뉴 이름 (예: 참치 컵밥)" maxlength="30">
+  <input type="text" id="menu-ing" placeholder="재료 (쉼표로, 예: 즉석밥, 참치캔, 김가루)" maxlength="60">
+  <textarea id="menu-memo" rows="2" maxlength="80" placeholder="한 줄 일기 (예: 마요 한 바퀴 두르니 완벽)"></textarea>
+  <div class="dlg-foot"><button type="button" class="ghost" data-close>나중에</button><button type="button" id="upload-go">기록하기</button></div>
+</dialog>
+
+<!-- 쿠폰 -->
+<dialog id="coupon-dlg">
+  <div class="coupon"><img id="coupon-img" alt=""><div class="coupon-text"><small>B마트 자취생 수혈 쿠폰</small><b id="coupon-amount"></b></div></div>
+  <p>다음 한 끼 재료를 담을 때 쓸 수 있어요. (협업 연동 전 예시)</p>
+  <div class="dlg-foot"><button type="button" data-close>받기</button></div>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="data-fallback.js"></script>
+<script src="layout.js"></script>
+<script src="islands.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
