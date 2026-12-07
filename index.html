@@ -10,23 +10,24 @@
 <body class="village-mode">
 <header class="top">
   <div class="brand"><img id="app-icon" alt=""><b>밥<span>.zip</span></b></div>
-  <nav id="towns" aria-label="마을 구경 가기"></nav>
+  <div class="here" id="here" aria-label="지금 있는 마을"></div>
+  <button type="button" class="coin-chip" id="coin-chip" title="상점 열기" aria-label="보유 밥알. 누르면 상점이 열려요"><i aria-hidden="true">🍚</i><b id="coin-n">0</b><span>밥알</span></button>
 </header>
 
 <main>
-  <!-- 군도: 마을 다섯 개가 바다 위 섬으로 한 지도에 있다. 끌어서 이동, 휠·핀치로 확대 -->
+  <!-- 내 집이 있는 섬만 보인다. 다른 섬은 공항에서 비행기로. 끌어서 이동, 휠·핀치로 확대 -->
   <section id="village" class="view">
-    <div id="viewport" aria-label="마을 지도. 끌어서 이동하고 휠이나 두 손가락으로 확대해요">
+    <div id="viewport" aria-label="마을 지도. 끌어서 둘러보고 휠이나 두 손가락으로 확대해요">
       <div id="world"></div>
     </div>
 
     <div class="cam-tools" role="group" aria-label="지도 보기">
-      <button type="button" id="zoom-in" aria-label="확대">＋</button>
-      <button type="button" id="zoom-out" aria-label="축소">－</button>
       <button type="button" id="go-home" aria-label="내 집으로">⌂</button>
-      <button type="button" id="go-all" aria-label="전체 보기">⤢</button>
+      <button type="button" id="go-all" aria-label="섬 전체 보기">⤢</button>
     </div>
-    <p class="map-hint" id="map-hint">내 집을 <b>끌어서</b> 아무 땅에나 옮겨요 · 조금만 <b>확대</b>해도 집 안이 보여요 · <b>공항</b>에서 옆 마을로 이사</p>
+    <!-- 내 집 몰기 조이스틱 (키보드는 내 집에서 방향키) -->
+    <div class="joystick" id="joystick" aria-hidden="true" title="내 집 옮기기"><div class="joy-knob">⌂</div></div>
+    <p class="map-hint" id="map-hint">내 집을 <b>조이스틱</b>이나 <b>끌어서</b> 옮겨요 · <b>확대</b>하면 집 안이 보여요 · 옆 마을은 <b>공항</b>에서 비행기로</p>
   </section>
 
   <!-- 집 (외관 ↔ 실내) -->
@@ -50,7 +51,8 @@
         <button type="button" id="flip">좌우 반전</button>
         <button type="button" id="remove">빼기</button>
       </div>
-      <div class="palette" id="palette" aria-label="가구 목록"></div>
+      <div class="palette-head"><b>내 가구</b><span>눌러서 방에 놓아요</span><button type="button" class="small shop-go" id="palette-shop">🛋 상점</button></div>
+      <div class="palette" id="palette" aria-label="가진 가구"></div>
       <button type="button" id="clear" class="ghost small">방 비우기</button>
     </div>
     </div>
@@ -101,11 +103,10 @@
 <dialog id="board-dlg">
   <div class="dlg-head">
     <img id="board-img" alt="" class="board-art">
-    <div><h2 id="board-title"></h2><p>이웃이 오늘 먹은 한 끼. 마음에 들면 재료를 바로 담아요.</p></div>
+    <div><h2 id="board-title"></h2><p>이웃이 오늘 먹은 한 끼. 스티커랑 한마디로 놀려 주고(?), 마음에 들면 재료를 담아요.</p></div>
     <button type="button" class="ghost close" data-close>닫기</button>
   </div>
   <div id="posts" class="posts"></div>
-  <div class="dlg-foot"><button type="button" id="post-mine">밥일지 쓰고 올리기</button></div>
 </dialog>
 
 <!-- 공항: 출발 안내판 -->
@@ -121,29 +122,65 @@
   </div>
 </dialog>
 
-<!-- 밥일지 쓰기 (첫 식사 안내 겸용) -->
+<!-- 밥일지 쓰기: 사진이 먼저 (첫 식사 안내 겸용) -->
 <dialog id="upload-dlg">
-  <img id="onboarding-img" alt="" class="onboarding-art">
   <h2 id="upload-title">오늘의 밥일지 쓰기</h2>
-  <p>사진 한 장과 메뉴 이름이면 끝. 내 집 요리일기와 마을 게시판에 함께 올라가고, B마트 자취생 수혈 쿠폰이 와요.</p>
+  <p class="upload-sub">사진 한 장과 메뉴 이름이면 끝. 다 쓰면 밥알과 <b class="bm-word">B마트 10% 할인 쿠폰</b>을 받아요.</p>
+  <label class="photo-drop" id="photo-drop">
+    <input type="file" id="photo" accept="image/*" capture="environment">
+    <img id="photo-preview" alt="고른 밥 사진" hidden>
+    <span class="ph-empty" id="ph-empty">
+      <img id="onboarding-img" alt="">
+      <b>📷 오늘 먹은 한 끼를 찍어 주세요</b>
+      <small>누르면 카메라나 앨범이 열려요</small>
+    </span>
+    <span class="ph-change" id="ph-change" hidden>📷 사진 바꾸기</span>
+  </label>
   <div class="meal-pick" role="radiogroup" aria-label="언제 먹었나요">
     <label><input type="radio" name="meal" value="아침">아침</label>
     <label><input type="radio" name="meal" value="점심">점심</label>
     <label><input type="radio" name="meal" value="저녁" checked>저녁</label>
     <label><input type="radio" name="meal" value="야식">야식</label>
   </div>
-  <label class="file"><input type="file" id="photo" accept="image/*" capture="environment">사진 고르기</label>
-  <input type="text" id="menu-name" placeholder="메뉴 이름 (예: 참치 컵밥)" maxlength="30">
-  <input type="text" id="menu-ing" placeholder="재료 (쉼표로, 예: 즉석밥, 참치캔, 김가루)" maxlength="60">
-  <textarea id="menu-memo" rows="2" maxlength="80" placeholder="한 줄 일기 (예: 마요 한 바퀴 두르니 완벽)"></textarea>
-  <div class="dlg-foot"><button type="button" class="ghost" data-close>나중에</button><button type="button" id="upload-go">기록하기</button></div>
+  <input type="text" id="menu-name" placeholder="메뉴 이름 (예: 참치 컵밥)" maxlength="30" aria-label="메뉴 이름">
+  <input type="text" id="menu-ing" placeholder="재료 (쉼표로, 예: 즉석밥, 참치캔, 김가루)" maxlength="60" aria-label="재료">
+  <textarea id="menu-memo" rows="2" maxlength="80" placeholder="한 줄 일기 (예: 마요 한 바퀴 두르니 완벽)" aria-label="한 줄 일기"></textarea>
+  <button type="button" id="upload-go" class="bmart big">
+    <span class="bm-logo">B마트</span>
+    <span class="bm-text"><b>기록하고 10% 할인 쿠폰 받기</b><small id="upload-go-sub">오늘 먹은 한 끼를 기록하면 바로 발급돼요</small></span>
+    <span class="bm-pct" aria-hidden="true">10<i>%</i></span>
+  </button>
+  <button type="button" class="later" data-close>나중에 쓸게요</button>
 </dialog>
 
-<!-- 쿠폰 -->
-<dialog id="coupon-dlg">
-  <div class="coupon"><img id="coupon-img" alt=""><div class="coupon-text"><small>B마트 자취생 수혈 쿠폰</small><b id="coupon-amount"></b></div></div>
-  <p>다음 한 끼 재료를 담을 때 쓸 수 있어요. (협업 연동 전 예시)</p>
-  <div class="dlg-foot"><button type="button" data-close>받기</button></div>
+<!-- 밥일지 완료 보상 -->
+<dialog id="reward-dlg" aria-labelledby="reward-title">
+  <div class="confetti" id="confetti" aria-hidden="true"></div>
+  <p class="reward-kicker">🎉 밥일지 완료!</p>
+  <div class="reward-photo"><img id="reward-photo" alt=""></div>
+  <h2 id="reward-title"></h2>
+  <p class="reward-sub" id="reward-sub"></p>
+  <ul class="reward-list">
+    <li class="rw"><span class="rw-ic" aria-hidden="true">🍚</span><div><b id="rw-coin"></b><small id="rw-coin-sub"></small></div></li>
+    <li class="rw"><span class="rw-ic" aria-hidden="true">🔥</span><div><b id="rw-streak"></b><small id="rw-streak-sub"></small></div></li>
+    <li class="rw rw-coupon">
+      <div class="coupon"><img id="coupon-img" alt=""><div class="coupon-text"><small>B마트 장보기 할인 쿠폰</small><b id="coupon-amount"></b></div></div>
+    </li>
+  </ul>
+  <p class="reward-total">보유 밥알 <b id="rw-total"></b> · 상점에서 내 집을 꾸밀 수 있어요</p>
+  <div class="dlg-foot"><button type="button" class="ghost" data-close>확인</button><button type="button" id="reward-shop" class="shop-go">🛋 상점 가기</button></div>
+</dialog>
+
+<!-- 상점 -->
+<dialog id="shop-dlg" aria-labelledby="shop-title">
+  <div class="dlg-head">
+    <div class="shop-badge" aria-hidden="true">🛋</div>
+    <div><h2 id="shop-title">밥.zip 상점</h2><p>밥일지를 쓰면 받는 밥알로 내 집을 꾸며요</p></div>
+    <span class="coin-chip static" id="shop-coins"></span>
+    <button type="button" class="ghost close" data-close>닫기</button>
+  </div>
+  <div id="shop-items" class="shop-grid"></div>
+  <div class="dlg-foot"><span class="shop-tip">밥일지 한 번에 🍚 50 · 그날 첫 기록이면 +30</span><button type="button" id="shop-home">🏠 내 집 꾸미러 가기</button></div>
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"></div>
@@ -151,6 +188,7 @@
 <script src="data-fallback.js"></script>
 <script src="layout.js"></script>
 <script src="islands.js"></script>
+<script src="landmarks.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

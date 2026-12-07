@@ -1,35 +1,60 @@
 /* 밥.zip 데모 앱
  * - 이미지 경로: asset-manifest.json 의 path / levels.json 의 exterior·interior 를 그대로 쓰고
  *   앞에 ASSET_BASE 만 한 번 붙인다. 단계별 파일명을 조합하지 않는다(1단계 실내 = rooms/room_empty.png).
- * - 지도: 마을 다섯 개를 바다 위 큰 섬(4800×2880)으로 한 장의 지도(world)에 펼친다.
- *   섬 = 생성한 바닥(assets_gen/island_*.png) + 가운데 언덕 마을(원본 지도에서 부지만 풀로 덮은 사본) + 나무.
+ * - 지도: 마을 다섯 개를 바다 위 큰 섬(9600×5760)으로 한 장의 지도(world)에 펼친다.
+ *   섬 = 생성한 바닥(assets_gen/island_*.png) + 가운데 언덕 마을(원본 지도에서 부지만 풀로 덮은 사본) + 나무
+ *   + 서쪽 마을 구역(운동장·10분 광장·헬스장·아파트 단지, 그림은 landmarks.js).
  *   카메라(이동·확대)는 transform 으로만.
  * - 집: 부지 없이 섬의 땅(islands.js 의 land 비트맵) 아무 곳에나 앉는다. 섬마다 이웃 집 약 30채(데모).
  *   캐릭터 대신 내 집이 움직인다. 끌어서 옮긴다.
  * - 확대: 조금만 확대해도 외관(지붕)이 걷히고 실내와 가구가 보인다. 많이 줄였을 때만 외관.
  * - 공항: 섬 안에 하나. 출발하면 비행기가 내 집을 싣고 다른 섬 공항으로 날아간다.
+ *   지도에는 내 집이 있는 섬만 보인다(카메라도 그 섬 안). 다른 섬은 비행 중에만 보인다.
+ * - 상점: 섬마다 하나. 밥일지를 쓰면 받는 밥알로 가구를 사고, 산 가구만 방에 놓는다.
  * - 집 화면: 외관과 실내를 같은 정사각형에 object-fit:contain 으로 겹쳐 두고 한 장씩만 보인다.
  */
 const ASSET_BASE = "assets/";
 const STORE_KEY = "babzip:v1";
-const MAP_VERSION = 2;            // 지도 좌표계가 바뀌면 올린다 (저장된 집 위치를 버린다)
+const MAP_VERSION = 4;            // 지도 좌표계가 바뀌면 올린다 (저장된 집 위치를 버린다)
 const CANVAS = 1024;
 
 /* ---------- 지도 배치 (world 픽셀) ---------- */
 const ISL = window.BAB_ISLANDS;   // scripts/build_islands.py 결과
 const [ISL_W, ISL_H] = ISL.size;
-const WORLD_W = 17000, WORLD_H = 7360;
+const WORLD_W = 25500, WORLD_H = 14720;
 // 큰 섬의 왼쪽 위 좌표. 위 3개 · 아래 2개로 엇갈려 놓는다
-const ISLANDS = { dorm: [600, 500], "10min": [6100, 500], diet: [11600, 500], workout: [3350, 3880], home: [8850, 3880] };
-const AIRPORT_AT = ISL.airport;   // 섬 기준 공항 중심 (섬 안 오른쪽)
+// 섬 네 개를 2×2 로 엇갈려 놓는다 (가벼운 식사 마을은 뺐다)
+const ISLANDS = { dorm: [1200, 1000], "10min": [12200, 1000], workout: [3700, 7760], home: [14700, 7760] };
+const apAt = (t) => ISL.towns[t].airport;   // 섬 기준 공항 중심 (섬마다 다르다)
 const S_MAX = 3.2;
 const REF_W = 400;                // 10단계 외관의 그림 폭(지도 픽셀). 다른 단계는 relative_world_width 비율
-const NEIGHBOR_COUNT = 29;        // 섬마다 이웃 집 수 (내 집까지 약 30채)
+const NEIGHBOR_COUNT = 44;        // 섬마다 이웃 집 수 (섬이 두 배라 예전 29채보다 늘림)
 const LEVEL_BAG = [1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 7, 7, 8, 9, 10];
 const NAME_POOL = ["가온", "나윤", "다인", "라희", "마루", "바다", "사랑", "아라", "자윤", "차미", "하랑", "서우", "유나", "지호",
   "민서", "준우", "예준", "소율", "이안", "로아", "윤슬", "새봄", "한결", "이든", "도담", "하율", "온유", "누리", "별하", "다솜",
   "초롱", "은솔", "해온", "태린", "슬기", "라온", "보미", "산들", "미르", "찬솔"];
-const BOARD_W = 480;              // 거대 게시판 그림 폭 (board.png 의 그림 영역 x 220~790, 바닥 y 940)
+const BOARD_W = 720;              // 거대 게시판 그림 폭 (board.png 의 그림 영역 x 220~790, 바닥 y 940)
+
+// 밥알(게임 안 화폐): 밥일지를 쓰면 받는다. 상점 가격(데모 값)
+const COIN_START = 100, COIN_PER_LOG = 50, COIN_FIRST_TODAY = 30;
+const COUPON_PCT = 10; // 밥일지를 쓰면 주는 B마트 할인 쿠폰 (%)
+const PRICES = {
+  floor_cushion: 30, plant: 40, wall_poster: 40, round_rug: 50, rice_table: 60, floor_lamp: 60,
+  string_lights: 70, wall_shelf: 70, mini_fridge: 90, microwave_stand: 100, kitchen_counter: 140, bed: 150,
+};
+const STARTER_KIT = { round_rug: 1, floor_cushion: 1, rice_table: 1 };   // 처음부터 가진 가구
+
+// 게시판 반응: 스티커를 누르면 튀어나오는 한마디. 칭찬인 척 살짝 놀리는 말도 섞는다
+const STICKER_LINES = {
+  sticker_tasty: ["침 고였어요 🤤", "화면 핥을 뻔했어요", "이건 반칙이죠 🤤", "배고플 때 보면 안 되는 사진"],
+  sticker_laugh: ["ㅋㅋㅋ 근데 맛은 있어 보임", "비주얼은 묻어 둘게요 ㅋㅋ", "창의력 만점… 맛은 본인만 알기로", "이걸 먹었다고요? 존경합니다 ㅋㅋ"],
+  sticker_clap: ["오늘도 굶지 않은 당신 👏", "설거지까지 하면 인정", "배달앱 이겼다 👏", "냉장고 털기 장인 👏"],
+  sticker_recommend: ["추천 꾹! 저장해 둘게요", "내일 바로 따라 함", "이건 퍼가야 해", "레시피 비공개면 서운해요"],
+};
+// 한마디: 칭찬처럼 들리지만 은근히 놀리는 말 (전부 긍정 문장)
+const CHEERS = ["셰프 데뷔각 👨‍🍳", "전자레인지가 일 다 했네요 👏", "플레이팅에 영혼을 갈아 넣으셨네요 ✨", "건강 생각하신 거 맞죠? 😇",
+  "사진이 맛을 못 따라가는 거겠죠? 📸", "배달앱이 울고 있어요 📱", "이 정도면 요리 맞습니다 (아마도) 🍳", "엄마가 보면 우실 듯 (감동해서) 🥲",
+  "자취 만렙 인정 🏆", "용기에 박수를 👏", "재료 원가 생각하면 미슐랭 ⭐", "어제보다 사람 음식 같아요 🙌"];
 
 // 가구 표시 크기: 1단계(4×4) 방 기준, 정사각형 무대 폭 대비 '그림 영역' 폭
 const FURNITURE_SIZE = {
@@ -44,7 +69,6 @@ const WALL = new Set(["wall_shelf", "wall_poster", "string_lights"]); // 벽에 
 const NEIGHBORS = {
   dorm: [["지민", 2], ["하루", 4], ["서진", 7]],
   "10min": [["도윤", 3], ["수아", 1], ["태오", 5]],
-  diet: [["채원", 6], ["민재", 2], ["예린", 8]],
   workout: [["건우", 4], ["다온", 9], ["시우", 3]],
   home: [["보람", 5], ["은호", 7], ["나래", 10]],
 };
@@ -65,10 +89,6 @@ const SAMPLE_POSTS = {
   "10min": [
     { author: "도윤", menu: "10분 두부 김치 덮밥", ing: ["두부", "김치", "즉석밥"], emoji: "🍚" },
     { author: "수아", menu: "냉동 만두 국", ing: ["냉동 만두", "계란", "대파"], emoji: "🥟" },
-  ],
-  diet: [
-    { author: "채원", menu: "닭가슴살 고구마 한 접시", ing: ["닭가슴살", "고구마", "방울토마토"], emoji: "🍠" },
-    { author: "예린", menu: "그릭요거트 볼", ing: ["그릭요거트", "바나나", "그래놀라"], emoji: "🥣" },
   ],
   workout: [
     { author: "건우", menu: "소고기 덮밥", ing: ["불고기용 소고기", "양파", "즉석밥"], emoji: "🥩" },
@@ -102,16 +122,6 @@ const DISHES = {
     ["참치 비빔면", "🍜", ["비빔면", "참치캔", "오이"], "오이 채 썰기가 제일 오래 걸림"],
     ["베이컨 볶음밥", "🍳", ["베이컨", "계란", "즉석밥"], "베이컨 기름으로 밥을 볶아요"],
   ],
-  diet: [
-    ["닭가슴살 고구마 한 접시", "🍠", ["닭가슴살", "고구마", "방울토마토"], "에어프라이어 15분이면 끝"],
-    ["그릭요거트 볼", "🥣", ["그릭요거트", "바나나", "그래놀라"], "꿀 대신 바나나로 단맛 내기"],
-    ["두부 샐러드", "🥗", ["두부", "양상추", "오리엔탈 드레싱"], "두부 물기를 꼭 빼야 해요"],
-    ["곤약밥 연어 덮밥", "🐟", ["곤약밥", "훈제연어", "양파"], "양파는 찬물에 담가 매운맛 빼기"],
-    ["계란 오트밀 죽", "🥣", ["오트밀", "계란", "쪽파"], "생각보다 든든해서 놀람"],
-    ["양배추 계란 부침", "🥬", ["양배추", "계란", "소금"], "양배추 반 통 해치우기 성공"],
-    ["버섯 들깨탕", "🍄", ["버섯", "들깨가루", "두부"], "들깨가루는 마지막에 넣기"],
-    ["단호박 찜", "🎃", ["단호박", "견과류"], "전자레인지 7분, 달달해요"],
-  ],
   workout: [
     ["소고기 덮밥", "🥩", ["불고기용 소고기", "양파", "즉석밥"], "운동 끝나고 30분 안에 먹기"],
     ["연어 포케", "🐟", ["연어", "아보카도", "현미밥"], "아보카도 후숙이 딱 좋았다"],
@@ -138,12 +148,11 @@ const DIARY_MEMOS = ["오늘도 한 끼 해결!", "다음엔 양을 조금 줄�
 const MEALS = ["아침", "점심", "점심", "저녁", "저녁", "저녁", "야식"];
 const TOWN_TAGS = {
   dorm: ["#전자레인지요리", "#기숙사생존", "#설거지최소"], "10min": ["#10분컷", "#원팬요리", "#초간단"],
-  diet: ["#가볍게", "#채소듬뿍", "#저당"], workout: ["#고단백", "#닭가슴살", "#운동후한끼"], home: ["#집밥", "#엄마손맛", "#한상차림"],
+  workout: ["#고단백", "#닭가슴살", "#운동후한끼"], home: ["#집밥", "#엄마손맛", "#한상차림"],
 };
 const INTROS = {
   dorm: ["전자레인지 하나로 버티는 기숙사 2년 차예요. 설거지 적은 레시피 공유해요!", "룸메랑 같이 먹을 수 있는 야식 연구 중", "공용 주방 눈치 안 보고 방에서 해결하는 법 알려 드려요"],
   "10min": ["퇴근하고 10분 안에 차리는 게 목표예요", "팬 하나로 끝내는 요리만 올려요. 설거지는 싫어서요", "배달비 아끼려고 시작한 요리, 이제 꽤 늘었어요"],
-  diet: ["가볍게 먹어도 배부른 조합을 찾는 중이에요", "채소를 맛있게 먹는 법을 연구해요. 같이 건강해져요!", "간식 대신 한 끼 제대로 먹기 도전 중"],
   workout: ["운동하고 먹는 한 끼가 제일 맛있어요. 단백질 레시피 환영!", "닭가슴살 질리지 않게 먹는 법 백 가지 모으는 중", "벌크업 중이라 양이 많아요 ㅎㅎ"],
   home: ["엄마 손맛을 흉내 내는 중이에요. 반찬 레시피 나눠요", "주말엔 국 한 솥 끓여서 일주일 버텨요", "자취해도 밥상은 제대로 차리고 싶어요"],
 };
@@ -171,6 +180,8 @@ async function loadData() {
     M = window.BAB_FALLBACK.manifest; LEVELS = window.BAB_FALLBACK.levels;
   }
   byId = Object.fromEntries(M.assets.map((a) => [a.id, a]));
+  // 섬을 만든 마을만 쓴다 (가벼운 식사 마을은 뺐다)
+  for (const t of Object.keys(M.towns)) if (!ISL.towns[t]) delete M.towns[t];
 }
 const asset = (id) => ASSET_BASE + byId[id].path;     // 매니페스트 path 그대로
 const levelPath = (p) => ASSET_BASE + p;               // levels.json 경로 그대로
@@ -179,7 +190,8 @@ const townLabel = (t) => byId[M.towns[t].map].label;
 
 function loadState() {
   // town = 내 집이 지금 있는 섬, pos[town] = 그 섬에서 집 바닥 접점(섬 픽셀 좌표)
-  const d = { town: "dorm", level: 1, rooms: {}, posts: [], reacted: {}, onboarded: false, pos: {}, mapVersion: MAP_VERSION };
+  const d = { town: "dorm", level: 1, rooms: {}, posts: [], reacted: {}, onboarded: false, pos: {}, mapVersion: MAP_VERSION,
+    coins: COIN_START, inv: null, comments: {}, coupons: [] };
   try {
     const s = Object.assign(d, JSON.parse(localStorage.getItem(STORE_KEY) || "{}"));
     if (s.mapVersion !== MAP_VERSION) { s.pos = {}; s.mapVersion = MAP_VERSION; }
@@ -194,22 +206,40 @@ function toast(msg) {
 }
 
 /* ---------- 섬 기하: 땅 판정 · 집 크기 · 겹침 ---------- */
-const LAND = {};   // town → { cell, cols, rows, rowBytes, bytes }
+const LAND = {};   // town → 이웃 집을 지을 땅 { cell, cols, rows, rowBytes, bytes } (길·광장 제외)
+const FREE = {};   // town → 내 집이 다닐 수 있는 땅: 건물·공항·거대 게시판만 빼고 다 (길·나무·절벽도 지나간다)
+const TREE = {};   // town → 나무 밑동 칸 (이웃 집만 피한다)
 const NB = {};     // town → 이웃 집 목록
 let DRAWN10;       // 10단계 외관의 실제 그림 폭(캔버스 px)
 function prepGeometry() {
   DRAWN10 = L.exteriors[10].bbox[2] - L.exteriors[10].bbox[0];
   for (const [t, isl] of Object.entries(ISL.towns)) {
-    const m = isl.land, bin = atob(m.bits), bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    LAND[t] = { ...m, rowBytes: Math.ceil(m.cols / 8), bytes };
+    const unpack = (m) => {
+      const bin = atob(m.bits), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return { ...m, rowBytes: Math.ceil(m.cols / 8), bytes };
+    };
+    const m = isl.land;
+    LAND[t] = unpack(m); FREE[t] = unpack(isl.free);
+    // build_islands.py 의 iso_ellipse(x, y-10, 75, 38) 를 칸 가운데 점으로 그대로 따라 한다
+    const tb = new Uint8Array(m.cols * m.rows), S3 = ISL.scale, pc = (v) => Math.floor(v / S3) * S3 + S3 / 2;
+    for (const [tx, ty] of isl.trees) {
+      const c0 = Math.max(0, Math.floor((tx - 80) / m.cell)), c1 = Math.min(m.cols - 1, Math.floor((tx + 80) / m.cell));
+      const r0 = Math.max(0, Math.floor((ty - 50) / m.cell)), r1 = Math.min(m.rows - 1, Math.floor((ty + 30) / m.cell));
+      for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+        const px = pc(c * m.cell + m.cell / 2), py = pc(r * m.cell + m.cell / 2);
+        if (((px - tx) / 75) ** 2 + ((py - (ty - 10)) / 38) ** 2 <= 1) tb[r * m.cols + c] = 1;
+      }
+    }
+    TREE[t] = tb;
   }
 }
-function isLand(t, x, y) {
-  const m = LAND[t], c = Math.floor(x / m.cell), r = Math.floor(y / m.cell);
+function isLand(t, x, y, masks = LAND) {
+  const m = masks[t], c = Math.floor(x / m.cell), r = Math.floor(y / m.cell);
   if (c < 0 || r < 0 || c >= m.cols || r >= m.rows) return false;
   return (m.bytes[r * m.rowBytes + (c >> 3)] & (0x80 >> (c & 7))) !== 0;
 }
+const isTree = (t, x, y) => { const m = LAND[t]; return TREE[t][Math.floor(y / m.cell) * m.cols + Math.floor(x / m.cell)] === 1; };
 const houseW = (level) => levelInfo(level).relative_world_width * REF_W * (CANVAS / DRAWN10);
 // 집 상자(정사각형 캔버스) 위치. x, y = 섬 좌표의 바닥 접점
 function boxAt(level, t, x, y) {
@@ -224,26 +254,52 @@ function footprint(level, t, x, y) {
 }
 const overlaps = (a, b, gap = 1) => Math.hypot(a.cx - b.cx, (a.cy - b.cy) * 2) < (a.rx + b.rx) * 0.85 * gap;
 
-// 공항과 거대 게시판은 큰 집이 걸치지 않게 발자국으로도 피한다
+// 공항·거대 게시판·상점은 큰 집이 걸치지 않게 발자국으로도 피한다
+const SHOP_AT = {};  // town → 상점 바닥 가운데 (섬 좌표). 이웃 집을 다 지은 뒤 빈 땅에 고른다
 const obstacles = (t) => [
-  { cx: AIRPORT_AT[0], cy: AIRPORT_AT[1], rx: 240, ry: 120 },
-  { cx: ISL.towns[t].board[0], cy: ISL.towns[t].board[1] - 40, rx: 250, ry: 125 },
+  { cx: apAt(t)[0], cy: apAt(t)[1], rx: 240, ry: 120 },
+  { cx: ISL.towns[t].board[0], cy: ISL.towns[t].board[1] - 60, rx: 375, ry: 188 },
+  ...(SHOP_AT[t] ? [{ cx: SHOP_AT[t][0], cy: SHOP_AT[t][1] - 60, rx: 170, ry: 85 }] : []),
 ];
-function onLand(t, f) {
+// 막히는 건물(캠퍼스 건물·전자레인지·타이머·컵라면·아파트): 아이소 사각형 (a, b 반 크기)
+const blocksOf = (t) => (ISL.towns[t].items || []).filter((it) => it.block);
+function inPoly(poly, x, y) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function hitsBlock(t, f) {
+  const rim = [[0, 0]];
+  for (let k = 0; k < 12; k++) { const th = (k / 12) * Math.PI * 2; rim.push([Math.cos(th) * .9, Math.sin(th) * .9]); }
+  return blocksOf(t).some((it) => {
+    if (it.poly && Math.abs(f.cx - it.x) > 1400) return false;
+    return rim.some(([u, v]) => {
+      const dx = f.cx + u * f.rx - it.x, dy = f.cy + v * f.ry - it.y;
+      if (it.poly) return inPoly(it.poly, dx, dy);
+      return Math.abs(dx / 2 - dy) <= it.ha + 10 && Math.abs(dx / 2 + dy) <= it.hb + 10;
+    });
+  });
+}
+// strict: 이웃 집 짓기용 (길·나무 피함). 아니면 내 집용 (건물만 피함)
+function onLand(t, f, strict = false) {
   const probes = [[f.cx, f.cy], [f.cx - f.rx * .8, f.cy], [f.cx + f.rx * .8, f.cy], [f.cx, f.cy - f.ry * .8], [f.cx, f.cy + f.ry * .8]];
-  return probes.every(([px, py]) => isLand(t, px, py)) && !obstacles(t).some((o) => overlaps(f, o));
+  const ok = strict ? ([px, py]) => isLand(t, px, py) && !isTree(t, px, py) : ([px, py]) => isLand(t, px, py, FREE);
+  return probes.every(ok) && !obstacles(t).some((o) => overlaps(f, o)) && !hitsBlock(t, f);
 }
 // 데모 이웃: 섬마다 같은 씨앗으로 늘 같은 자리에 지어 둔다. 처음 온 집이 앉을 자리(spawn)는 비워 둔다
 function seeded(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 function buildNeighbors() {
   Object.keys(M.towns).forEach((t, ti) => {
     const rnd = seeded(77 + ti * 101), list = [], fixed = NEIGHBORS[t];
-    const keep = footprint(10, t, ...ISL.spawn);
+    const keep = footprint(10, t, ...ISL.towns[t].spawn);
     for (let tries = 0; list.length < NEIGHBOR_COUNT && tries < 8000; tries++) {
       const i = list.length;
       const level = i < fixed.length ? fixed[i][1] : LEVEL_BAG[Math.floor(rnd() * LEVEL_BAG.length)];
       const x = 150 + rnd() * (ISL_W - 300), y = 150 + rnd() * (ISL_H - 300), f = footprint(level, t, x, y);
-      if (!onLand(t, f) || overlaps(f, keep, 1.2)) continue;
+      if (!onLand(t, f, true) || overlaps(f, keep, 1.2)) continue;
       if (list.some((n) => overlaps(f, footprint(n.level, t, n.x, n.y), 1.25))) continue; // 집 사이에 골목을 남긴다
       const name = i < fixed.length ? fixed[i][0] : NAME_POOL[(ti * 29 + i * 7) % NAME_POOL.length];
       list.push({ name, level, i, town: t, x: Math.round(x), y: Math.round(y) });
@@ -252,7 +308,30 @@ function buildNeighbors() {
   });
 }
 const neighborsOf = (t) => NB[t];
-const defaultPos = () => ISL.spawn;
+// 상점 자리: 길·나무·이웃 집이 없는 풀밭 중 광장에서 가장 가까운 곳 (섬마다 늘 같은 자리)
+function placeShops() {
+  for (const t of Object.keys(M.towns)) {
+    const [px, py] = ISL.towns[t].plaza, [gx, gy] = ISL.towns[t].board;
+    const free = (x, y) => {
+      const rx = 190, ry = 95, cy = y - ry;
+      for (const a of [0, .5, 1]) for (let k = 0; k < 16; k++) {
+        const th = (k / 16) * Math.PI * 2, qx = x + Math.cos(th) * rx * a, qy = cy + Math.sin(th) * ry * a;
+        if (!isLand(t, qx, qy) || isTree(t, qx, qy)) return false;
+      }
+      const f = { cx: x, cy, rx: rx / .8, ry: ry / .8 };
+      return !neighborsOf(t).some((n) => overlaps(f, footprint(n.level, t, n.x, n.y), 1.1)) && !overlaps(f, footprint(10, t, ...ISL.towns[t].spawn), 1.2);
+    };
+    let best = null, bd = Infinity;
+    for (let x = 600; x < ISL_W - 600; x += 50) for (let y = 600; y < ISL_H - 600; y += 50) {
+      const d = Math.hypot(x - px, (y - py) * 2);
+      if (d < 700) continue;                                                   // 광장 바로 옆은 비워 둔다
+      if (Math.abs(x - gx) < 1000 && y > gy - 1800 && y < gy + 300) continue;   // 거대 게시판(위로 약 1040px)·이름표와 겹치지 않게
+      if (d < bd && free(x, y)) { best = [x, y]; bd = d; }
+    }
+    if (best) SHOP_AT[t] = best;
+  }
+}
+const defaultPos = (t = state.town) => ISL.towns[t].spawn;
 const myPos = () => state.pos[state.town] || defaultPos();
 
 function validSpot(t, level, x, y) {
@@ -260,7 +339,7 @@ function validSpot(t, level, x, y) {
   return onLand(t, f) && !neighborsOf(t).some((n) => overlaps(f, footprint(n.level, t, n.x, n.y)));
 }
 function findSpot(t, level) {
-  const def = defaultPos(), cands = [];
+  const def = defaultPos(t), cands = [];
   if (state.pos[t]) cands.push(state.pos[t]);
   cands.push(def);
   for (let r = 40; r <= 1600; r += 40)
@@ -272,7 +351,14 @@ function findSpot(t, level) {
 const cam = { s: .5, x: 0, y: 0 };
 let vp, world, interiorsOn = false;
 const vpRect = () => vp.getBoundingClientRect();
-const sMin = () => { const r = vpRect(); return Math.min(r.width / WORLD_W, r.height / WORLD_H); };
+// 카메라가 갈 수 있는 범위: 평소엔 내 섬(여백 조금), 비행 중엔 지도 전체
+const ISL_PAD = 260;
+function camBounds() {
+  if (flying) return [0, 0, WORLD_W, WORLD_H];
+  const [ix, iy] = ISLANDS[state.town];
+  return [ix - ISL_PAD, iy - ISL_PAD, ix + ISL_W + ISL_PAD, iy + ISL_H + ISL_PAD];
+}
+const sMin = () => { const r = vpRect(), [x0, y0, x1, y1] = camBounds(); return Math.min(r.width / (x1 - x0), r.height / (y1 - y0)); };
 const islandFit = () => { const r = vpRect(); return Math.min(r.width / (ISL_W + 100), r.height / (ISL_H + 100)); };
 // 지붕이 열리는 배율: 섬 전체가 보이는 배율보다 조금만 크면 실내가 보인다
 function cutRange() { const c0 = clamp(islandFit() * 1.2, 0.11, 0.34); return [c0, c0 * 1.35]; }
@@ -280,10 +366,10 @@ function cutRange() { const c0 = clamp(islandFit() * 1.2, 0.11, 0.34); return [c
 function applyCam() {
   const r = vpRect();
   cam.s = clamp(cam.s, sMin(), S_MAX);
-  // 화면 한가운데가 지도 밖으로 나가지 않을 만큼만 움직인다 (어느 지점이든 가운데에 둘 수 있다)
-  for (const [k, v, size] of [["x", r.width, WORLD_W], ["y", r.height, WORLD_H]]) {
-    cam[k] = clamp(cam[k], v / 2 - size * cam.s, v / 2);
-  }
+  // 화면 한가운데가 범위(내 섬) 밖으로 나가지 않을 만큼만 움직인다
+  const [x0, y0, x1, y1] = camBounds();
+  cam.x = clamp(cam.x, r.width / 2 - x1 * cam.s, r.width / 2 - x0 * cam.s);
+  cam.y = clamp(cam.y, r.height / 2 - y1 * cam.s, r.height / 2 - y0 * cam.s);
   world.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.s})`;
   const [c0, c1] = cutRange(), cut = clamp((cam.s - c0) / (c1 - c0), 0, 1);
   world.style.setProperty("--s", cam.s);
@@ -337,7 +423,7 @@ function animate(ms, step) {
 /* ---------- 지도 그리기 ---------- */
 function worldImg(cls, src, left, top, w, h, z) {
   const im = document.createElement("img");
-  im.className = cls; im.alt = ""; im.src = src; im.draggable = false; im.decoding = "async";
+  im.className = cls; im.alt = ""; im.dataset.src = src; im.draggable = false; im.decoding = "async"; // src 는 섬이 보일 때 (showIslands)
   Object.assign(im.style, { left: left + "px", top: top + "px", width: w + "px" });
   if (h) im.style.height = h + "px";
   if (z != null) im.style.zIndex = String(z);
@@ -349,19 +435,32 @@ function renderWorld() {
   const bb = [220, 125, 790, 940], bScale = BOARD_W / (bb[2] - bb[0]), bCanvas = CANVAS * bScale;
   for (const t of Object.keys(M.towns)) {
     const [ix, iy] = ISLANDS[t], isl = ISL.towns[t];
-    world.append(worldImg("terrain", isl.terrain, ix, iy, ISL_W, ISL_H));
-    const center = worldImg("center", isl.center, ix + ISL.plateau[0], iy + ISL.plateau[1], 1536, 1024);
-    center.alt = `${townLabel(t)} 언덕 마을`;
-    world.append(center);
+    const add = (el) => { el.dataset.isle = t; world.append(el); return el; };
+    add(worldImg("terrain", isl.terrain, ix, iy, ISL_W, ISL_H));
+    if (isl.center) { // 가운데 언덕 마을 (캠퍼스 섬은 없음)
+      const center = add(worldImg("center", isl.center, ix + ISL.plateau[0], iy + ISL.plateau[1], 1536, 1024));
+      center.alt = `${townLabel(t)} 언덕 마을`;
+    }
     for (const [x, y, k] of isl.trees) {
       const tr = ISL.tree[k];
-      world.append(worldImg("tree", tr.src, ix + x - tr.w / 2, iy + y - tr.baseY, tr.w, tr.h, 1000 + iy + y));
+      add(worldImg("tree", tr.src, ix + x - tr.w / 2, iy + y - tr.baseY, tr.w, tr.h, 1000 + iy + y));
     }
 
     const name = document.createElement("div");
     name.className = "wlabel island-name"; name.dataset.town = t;
-    Object.assign(name.style, { left: ix + ISL_W / 2 + "px", top: iy + 150 + "px" });
-    world.append(name);
+    Object.assign(name.style, { left: ix + ISL_W / 2 + "px", top: iy + 300 + "px" });
+    add(name);
+
+    // 테마 물건: 건물·기구·진열대 등 (바닥은 섬 그림에 이미 있다). 그림은 landmarks.js
+    for (const it of isl.items || []) {
+      const lm = window.BAB_LANDMARK(it);
+      if (!lm) continue;
+      const el = document.createElement("div");
+      el.className = "lm lm-" + it.k;
+      Object.assign(el.style, { left: ix + it.x - lm.ox + "px", top: iy + it.y - lm.oy + "px", width: lm.w + "px", height: lm.h + "px", zIndex: String(1000 + iy + it.y) });
+      el.innerHTML = lm.svg;
+      add(el);
+    }
 
     // 거대 게시판: 아래 광장 한가운데
     const [gx, gy] = isl.board, board = document.createElement("button");
@@ -372,22 +471,46 @@ function renderWorld() {
       `<span class="hit" style="left:${bb[0] / 10.24}%;top:${bb[1] / 10.24}%;width:${(bb[2] - bb[0]) / 10.24}%;height:${(bb[3] - bb[1]) / 10.24}%"></span>` +
       `<span class="wlabel" style="top:${bb[1] / 10.24}%">📌 ${townLabel(t)} 게시판</span>`;
     board.onclick = () => openBoard(t);
-    world.append(board);
+    add(board);
 
     const ap = document.createElement("button");
     ap.type = "button"; ap.className = "airport"; ap.dataset.town = t;
     ap.setAttribute("aria-label", `${townLabel(t)} 공항: 다른 마을로 이사`);
     const [ax, ay] = apCenter(t);
     Object.assign(ap.style, { left: ax - AP.ox + "px", top: ay - AP.oy + "px", zIndex: String(1000 + Math.round(ay - 60)) });
-    ap.innerHTML = airportSVG() + `<span class="wlabel">✈ 공항</span>`;
-    ap.onclick = () => openAirport(t);
-    world.append(ap);
+    // 멀리서도 보이는 큰 간판 (게시판처럼 지도 크기 그대로)
+    ap.innerHTML = airportSVG() + bigSign("✈", "공항", "air");
+    ap.onclick = () => openAirport();
+    add(ap);
+
+    if (SHOP_AT[t]) {
+      const [sx, sy] = SHOP_AT[t], sh = document.createElement("button");
+      sh.type = "button"; sh.className = "shop"; sh.dataset.town = t;
+      sh.setAttribute("aria-label", `${townLabel(t)} 상점: 밥알로 가구 사기`);
+      Object.assign(sh.style, { left: ix + sx - SHOP.ox + "px", top: iy + sy - SHOP.oy + "px", zIndex: String(1000 + Math.round(iy + sy)) });
+      sh.innerHTML = shopSVG() + bigSign("🛋", "상점", "shop");
+      sh.onclick = () => openShop();
+      add(sh);
+    }
   }
   const houses = document.createElement("div"); houses.id = "houses"; world.append(houses);
   const ring = document.createElement("div"); ring.className = "drop-ring"; ring.hidden = true; ring.id = "drop-ring"; world.append(ring);
   const fl = document.createElement("div"); fl.id = "flight"; world.append(fl);
 }
 
+// 내 섬만 보이게 (비행 중엔 출발·도착 섬 둘 다)
+let shownIsles = null;
+function showIslands(towns) {
+  shownIsles = new Set(towns);
+  world.querySelectorAll("[data-isle]").forEach((el) => {
+    const on = shownIsles.has(el.dataset.isle);
+    el.style.display = on ? "" : "none";
+    if (on && el.dataset.src && !el.getAttribute("src")) el.src = el.dataset.src;   // 처음 보일 때 그림을 불러온다
+  });
+}
+function bigSign(icon, text, kind) {
+  return `<span class="big-sign ${kind}" aria-hidden="true"><span class="bs-board"><i>${icon}</i>${text}</span><span class="bs-pole"></span></span>`;
+}
 function renderIslandNames() {
   world.querySelectorAll(".island-name").forEach((el) => {
     const t = el.dataset.town, mine = t === state.town;
@@ -401,6 +524,7 @@ function houseEl(h) {
   const b = boxAt(level, town, x, y), lv = levelInfo(level), ext = L.exteriors[level].bbox;
   const el = document.createElement("div");
   el.className = "house-btn" + (mine ? " mine" : "");
+  el.dataset.isle = town;
   Object.assign(el.style, { left: b.left + "px", top: b.top + "px", width: b.w + "px", zIndex: String(1000 + Math.round(b.wy)) });
   el.innerHTML = `<div class="hb"><img class="ext" alt="" src="${levelPath(lv.exterior)}" draggable="false" decoding="async">` +
     (interiorsOn ? `<img class="int" alt="" src="${levelPath(lv.interior)}" draggable="false" decoding="async"><div class="hb-furn"></div>` : "") + `</div>`;
@@ -410,7 +534,7 @@ function houseEl(h) {
   const who = mine ? "내 집" : `${owner.name}네 집`;
   const hit = document.createElement("button");
   hit.type = "button"; hit.className = "hit";
-  hit.setAttribute("aria-label", `${who} · ${lv.level}단계 ${lv.name} ${mine ? "들어가기. 끌거나 방향키로 옮기기" : "구경하기"}`);
+  hit.setAttribute("aria-label", `${who} · ${lv.level}단계 ${lv.name} ${mine ? "들어가기. 끌거나 방향키·조이스틱으로 옮기기" : "구경하기"}`);
   Object.assign(hit.style, {
     left: (ext[0] / CANVAS) * 100 + "%", top: (ext[1] / CANVAS) * 100 + "%",
     width: ((ext[2] - ext[0]) / CANVAS) * 100 + "%", height: ((ext[3] - ext[1]) / CANVAS) * 100 + "%",
@@ -432,26 +556,18 @@ function renderHouses() {
     for (const n of neighborsOf(t)) wrap.append(houseEl({ ...n, owner: { town: t, i: n.i, name: n.name } }));
   const [x, y] = myPos();
   wrap.append(houseEl({ level: state.level, town: state.town, x, y, owner: "me" }));
+  showIslands(shownIsles && flying ? shownIsles : [state.town]);
 }
 const myHouseEl = () => $("#houses .house-btn.mine");
 
 function renderStatus() {
   $("#level-select").value = state.level;
-  renderTowns(); renderIslandNames(); renderBottomBar();
+  $("#here").innerHTML = `<img alt="" src="${asset(M.towns[state.town].icon)}"><span><small>지금 사는 곳</small>${townLabel(state.town)}</span>`;
+  renderCoins(); renderIslandNames(); renderBottomBar();
 }
-
-/* ---------- 상단: 섬 구경 가기 ---------- */
-function renderTowns() {
-  const nav = $("#towns"); nav.innerHTML = "";
-  for (const [key, t] of Object.entries(M.towns)) {
-    const b = document.createElement("button");
-    b.type = "button"; b.className = "town-btn";
-    b.setAttribute("aria-current", String(key === state.town));
-    b.title = key === state.town ? "내 집이 있는 마을" : `${townLabel(key)} 구경 가기`;
-    b.innerHTML = `<img alt="" src="${asset(t.icon)}"><span>${townLabel(key)}</span>` + (key === state.town ? '<i class="home-dot" aria-label="내 집">⌂</i>' : "");
-    b.onclick = () => { closeHouse(); const [ix, iy] = ISLANDS[key]; flyCam(ix + ISL_W / 2, iy + ISL_H / 2, islandFit()); };
-    nav.append(b);
-  }
+function renderCoins() {
+  $("#coin-n").textContent = state.coins.toLocaleString("ko-KR");
+  $("#shop-coins").innerHTML = `<i aria-hidden="true">🍚</i><b>${state.coins.toLocaleString("ko-KR")}</b><span>밥알</span>`;
 }
 
 function renderLevelSelect() {
@@ -462,7 +578,7 @@ function renderLevelSelect() {
     state.level = Number(s.value); save(); renderHouses(); renderStatus();
     if (house?.owner === "me") openHouse(state.level, "me");
     const [x, y] = myPos();
-    if (!validSpot(state.town, state.level, x, y)) toast("집이 커져서 자리가 좁아요. 마을에서 끌어서 넓은 곳으로 옮겨 주세요");
+    if (!validSpot(state.town, state.level, x, y)) toast("집이 커져서 자리가 좁아요. 조이스틱이나 끌어서 넓은 곳으로 옮겨 주세요");
   };
 }
 
@@ -528,17 +644,16 @@ function wireCamera() {
   }, { passive: false });
   window.addEventListener("resize", () => applyCam());
 
-  const zoomBtn = (k) => { const r = vpRect(); flyCam(...camCenter(), cam.s * k, 280); };
-  $("#zoom-in").onclick = () => zoomBtn(1.6);
-  $("#zoom-out").onclick = () => zoomBtn(1 / 1.6);
   $("#go-home").onclick = () => { const b = myBox(); flyCam(b.wx, b.wy - b.w * .3, Math.max(cutRange()[1] * 2.2, 0.7)); };
-  $("#go-all").onclick = () => flyCam(WORLD_W / 2, WORLD_H / 2, sMin());
+  $("#go-all").onclick = () => islandView();
 }
 const myBox = () => { const [x, y] = myPos(); return boxAt(state.level, state.town, x, y); };
+function islandView() { const [ix, iy] = ISLANDS[state.town]; return flyCam(ix + ISL_W / 2, iy + ISL_H / 2, islandFit()); }
 
 // 내 집 끌기: 집 바닥 접점을 손가락(마우스) 위치에 붙여 옮기고, 땅·이웃·게시판을 피해야 내려앉는다
 let drag = null;
 function beginHouseDrag(e) {
+  if (driving) return;
   const el = myHouseEl(), [x, y] = myPos(), [wx, wy] = screenToWorld(e.clientX, e.clientY), [ix, iy] = ISLANDS[state.town];
   drag = { el, from: [x, y], cur: [x, y], off: [ix + x - wx, iy + y - wy], last: [e.clientX, e.clientY], ok: true };
   el.classList.add("lifted"); $("#map-hint").classList.add("fade");
@@ -579,7 +694,7 @@ function endHouseDrag(cancel) {
     hop(d.el);
   } else {
     placeMyHouseEl(...d.from);
-    if (!cancel) toast("길·나무·게시판·공항이나 다른 집 위에는 앉을 수 없어요");
+    if (!cancel) toast("건물·게시판·공항이나 다른 집 위에는 앉을 수 없어요");
   }
 }
 function cancelHouseDrag() { endHouseDrag(true); }
@@ -593,11 +708,106 @@ function nudgeHouse(e) {
   state.pos[state.town] = [nx, ny]; save(); placeMyHouseEl(nx, ny);
 }
 
+/* ---------- 조이스틱: 내 집을 몰고 다니기 ---------- */
+const DRIVE = 760;   // 끝까지 밀었을 때 초당 이동 거리(지도 px)
+let driving = false, joyFly = false;
+function wireJoystick() {
+  const pad = $("#joystick"), knob = pad.querySelector(".joy-knob");
+  let pid = null, vec = [0, 0], last = 0;
+  const read = (e) => {
+    const r = pad.getBoundingClientRect(), reach = r.width * 0.3;
+    let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    const d = Math.hypot(dx, dy);
+    if (d > reach) { dx *= reach / d; dy *= reach / d; }
+    knob.style.transform = `translate(${dx}px,${dy}px)`;
+    const m = Math.min(1, d / reach);
+    vec = m < 0.15 ? [0, 0] : [(dx / reach), (dy / reach)];   // 가운데 살짝은 무시
+  };
+  const tick = (now) => {
+    if (pid === null) return;
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if ((vec[0] || vec[1]) && !flying && !house) driveHouse(vec[0], vec[1], dt);
+    requestAnimationFrame(tick);
+  };
+  pad.addEventListener("pointerdown", (e) => {
+    if (pid !== null || flying || house || (e.pointerType === "mouse" && e.button !== 0)) return;
+    e.preventDefault();
+    pid = e.pointerId; try { pad.setPointerCapture(pid); } catch {}
+    pad.classList.add("on"); read(e);
+    startDrive();
+    last = performance.now(); requestAnimationFrame(tick);
+  });
+  pad.addEventListener("pointermove", (e) => { if (e.pointerId === pid) read(e); });
+  const end = (e) => {
+    if (e.pointerId !== pid) return;
+    pid = null; vec = [0, 0];
+    pad.classList.remove("on"); knob.style.transform = "";
+    stopDrive();
+  };
+  pad.addEventListener("pointerup", end);
+  pad.addEventListener("pointercancel", end);
+}
+function myHouseCenter() { const b = myBox(); return [b.wx, b.wy - b.w * .3]; }
+function startDrive() {
+  if (drag) cancelHouseDrag();
+  driving = true;
+  $("#map-hint").classList.add("fade");
+  const el = myHouseEl(); el?.classList.add("lifted");
+  // 내 집이 화면 밖이면 먼저 그쪽으로 날아간다
+  const r = vpRect(), [hx, hy] = myHouseCenter(), sx = cam.x + hx * cam.s, sy = cam.y + hy * cam.s;
+  if (sx < 0 || sy < 0 || sx > r.width || sy > r.height) {
+    joyFly = true;
+    flyCam(hx, hy, Math.max(cam.s, islandFit() * 1.6), 450).then(() => (joyFly = false));
+  } else camAnim++; // 진행 중이던 카메라 이동은 멈춘다
+  showRing();
+}
+function stopDrive() {
+  if (!driving) return;
+  driving = false;
+  $("#drop-ring").hidden = true;
+  const el = myHouseEl(), [x, y] = myPos(), ok = validSpot(state.town, state.level, x, y);
+  el?.classList.remove("lifted", "bad");
+  state.pos[state.town] = [Math.round(x), Math.round(y)]; save();
+  if (el) hop(el);
+  if (!ok) toast("여기는 자리가 좁아요. 조금 더 넓은 땅으로 옮겨 주세요");
+}
+function driveHouse(ux, uy, dt) {
+  const t = state.town, [x, y] = myPos(), dx = ux * DRIVE * dt, dy = uy * DRIVE * dt;
+  const ok = (nx, ny) => validSpot(t, state.level, nx, ny);
+  let to = null;
+  if (ok(x + dx, y + dy)) to = [x + dx, y + dy];
+  else if (Math.abs(dx) > 0.05 && ok(x + dx, y)) to = [x + dx, y];   // 막히면 벽을 따라 미끄러진다
+  else if (Math.abs(dy) > 0.05 && ok(x, y + dy)) to = [x, y + dy];
+  else if (!ok(x, y) && isLand(t, x + dx, y + dy, FREE)) to = [x + dx, y + dy]; // 집이 커져 끼었을 땐 빠져나올 수 있게
+  if (!to) return;
+  state.pos[t] = to;
+  placeMyHouseEl(...to);
+  myHouseEl()?.classList.toggle("bad", !ok(...to));
+  showRing();
+  followHouse();
+}
+function showRing() {
+  const [x, y] = myPos(), [ix, iy] = ISLANDS[state.town], f = footprint(state.level, state.town, x, y), ring = $("#drop-ring");
+  ring.hidden = false;
+  ring.classList.toggle("bad", !validSpot(state.town, state.level, x, y));
+  Object.assign(ring.style, { left: ix + f.cx - f.rx + "px", top: iy + f.cy - f.ry + "px", width: f.rx * 2 + "px", height: f.ry * 2 + "px" });
+}
+// 집이 화면 가운데 영역을 벗어나려 하면 지도가 따라온다
+function followHouse() {
+  if (joyFly) return;
+  const r = vpRect(), [hx, hy] = myHouseCenter(), sx = cam.x + hx * cam.s, sy = cam.y + hy * cam.s;
+  const mx = r.width * 0.3, my = r.height * 0.3;
+  let vx = 0, vy = 0;
+  if (sx < mx) vx = mx - sx; else if (sx > r.width - mx) vx = r.width - mx - sx;
+  if (sy < my) vy = my - sy; else if (sy > r.height - my) vy = r.height - my - sy;
+  if (vx || vy) { cam.x += vx; cam.y += vy; applyCam(); }
+}
+
 /* ---------- 공항 ---------- */
 // 공항 그림: 아이소메트릭 좌표 (a = 오른쪽 위, b = 오른쪽 아래) → 상자 안 픽셀
 const AP = { w: 420, h: 270, ox: 210, oy: 120 };
 const isoP = (a, b, z = 0) => [AP.ox + a + b, AP.oy - 0.5 * a + 0.5 * b - z];
-const apCenter = (t) => [ISLANDS[t][0] + AIRPORT_AT[0], ISLANDS[t][1] + AIRPORT_AT[1]];
+const apCenter = (t) => [ISLANDS[t][0] + apAt(t)[0], ISLANDS[t][1] + apAt(t)[1]];
 const apPoint = (t, a, b) => { const [cx, cy] = apCenter(t); return [cx + a + b, cy - 0.5 * a + 0.5 * b]; };
 const RUNWAY_ANGLE = Math.atan2(-0.5, 1);
 const PARK_A = 12;                // 비행기가 서 있는 활주로 위치
@@ -661,13 +871,92 @@ function airportSVG() {
   return s + `</svg>`;
 }
 
-function openAirport(viewTown) {
+/* ---------- 상점 건물 ---------- */
+// 공항과 같은 아이소 좌표. (ox, oy) = 바닥 가운데
+const SHOP = { w: 360, h: 300, ox: 180, oy: 210 };
+function shopSVG() {
+  const P = (a, b, z = 0) => [SHOP.ox + a + b, SHOP.oy - 0.5 * a + 0.5 * b - z];
+  const face = (pts, fill, extra) => poly(pts, fill, extra);
+  const box = (a0, a1, b0, b1, z0, h, top, left, right) =>
+    face([P(a0, b0, z0), P(a0, b1, z0), P(a0, b1, z0 + h), P(a0, b0, z0 + h)], left) +
+    face([P(a0, b1, z0), P(a1, b1, z0), P(a1, b1, z0 + h), P(a0, b1, z0 + h)], right) +
+    face([P(a0, b0, z0 + h), P(a1, b0, z0 + h), P(a1, b1, z0 + h), P(a0, b1, z0 + h)], top);
+  let s = `<svg viewBox="0 0 ${SHOP.w} ${SHOP.h}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">`;
+  const c = P(0, 0);
+  s += `<ellipse cx="${c[0]}" cy="${c[1] + 6}" rx="150" ry="70" fill="#2A211B" opacity=".12"/><g class="solid">`;
+  s += face([P(-100, -72), P(100, -72), P(100, 72), P(-100, 72)], "#E9DCC3", 'stroke-width="1.5"');   // 앞마당 돌바닥
+  s += box(-70, 70, -50, 50, 0, 78, "#F1DDBD", "#FFF3DE", "#F1DDBD");                                      // 벽
+  // 진열창 · 문 (오른쪽 앞면 b=50), 옆 창 (왼쪽 앞면 a=-70)
+  s += face([P(-58, 50, 14), P(-6, 50, 14), P(-6, 50, 52), P(-58, 50, 52)], "#8FD3F0", 'stroke-width="1.5"');
+  s += face([P(-50, 50, 16), P(-16, 50, 16), P(-16, 50, 28), P(-50, 50, 28)], "#FF6B3D", 'stroke-width="1"');  // 창 안의 소파
+  s += face([P(14, 50, 0), P(44, 50, 0), P(44, 50, 50), P(14, 50, 50)], "#B07A4C", 'stroke-width="1.5"');
+  s += face([P(-70, -34, 22), P(-70, 22, 22), P(-70, 22, 56), P(-70, -34, 56)], "#8FD3F0", 'stroke-width="1.5"');
+  // 줄무늬 차양 (오른쪽 앞면에서 바깥으로)
+  for (let i = 0; i < 7; i++) {
+    const a0 = -70 + i * 20, a1 = a0 + 20;
+    s += face([P(a0, 50, 66), P(a1, 50, 66), P(a1, 72, 54), P(a0, 72, 54)], i % 2 ? "#FFFDF8" : "#FF6B3D", 'stroke-width="1.5"');
+  }
+  s += box(-80, 80, -60, 60, 78, 14, "#2FA36B", "#25875A", "#1E7049");                                   // 지붕
+  // 문 앞 화분 둘
+  for (const a of [4, 54]) s += box(a, a + 8, 58, 66, 0, 10, "#2FA36B", "#B07A4C", "#8C5B36");
+  s += `</g></svg>`;
+  return s;
+}
+
+/* ---------- 상점 · 내 가구 ---------- */
+const placedCount = (id) => Object.values(state.rooms).reduce((n, items) => n + items.filter((x) => x.id === id).length, 0);
+const ownedCount = (id) => state.inv[id] || 0;
+const availCount = (id) => ownedCount(id) - placedCount(id);
+// 처음 쓰는 사람 · 상점 이전에 꾸민 방: 이미 놓은 가구는 가진 것으로 친다
+function migrateInventory() {
+  if (!state.inv) state.inv = { ...STARTER_KIT };
+  for (const a of M.assets.filter((x) => x.group === "furniture")) state.inv[a.id] = Math.max(ownedCount(a.id), placedCount(a.id));
+  if (typeof state.coins !== "number") state.coins = COIN_START;
+  state.comments ||= {}; state.coupons ||= [];
+  save();
+}
+function furnThumb(id, W, H) {
+  const [x0, y0, x1, y1] = L.furniture[id], bw = x1 - x0, bh = y1 - y0, k = Math.min(W / bw, H / bh);
+  return `<div class="thumb" style="width:${W}px;height:${H}px"><img alt="" src="${asset(id)}" style="width:${CANVAS * k}px;left:${-x0 * k + (W - bw * k) / 2}px;top:${-y0 * k + (H - bh * k) / 2}px"></div>`;
+}
+function openShop(focus) {
+  if (flying) return;
+  renderShop(focus);
+  if (!$("#shop-dlg").open) $("#shop-dlg").showModal();
+}
+function renderShop(focus) {
+  renderCoins();
+  const grid = $("#shop-items"); grid.innerHTML = "";
+  const items = M.assets.filter((x) => x.group === "furniture").sort((a, b) => PRICES[a.id] - PRICES[b.id]);
+  for (const a of items) {
+    const price = PRICES[a.id], own = ownedCount(a.id), can = state.coins >= price;
+    const card = document.createElement("article");
+    card.className = "shop-card" + (focus === a.id ? " focus" : "");
+    card.innerHTML = furnThumb(a.id, 96, 80) + `<h3>${escapeHtml(a.label)}</h3>` +
+      `<p class="own">${own ? `가진 것 ${own}개${placedCount(a.id) ? ` · 방에 ${placedCount(a.id)}개` : ""}` : "아직 없음"}</p>`;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "buy";
+    b.innerHTML = can ? `<i aria-hidden="true">🍚</i> ${price} 사기` : `🍚 ${price} · 밥알 부족`;
+    b.disabled = !can;
+    b.setAttribute("aria-label", `${a.label} 밥알 ${price}개로 사기`);
+    b.onclick = () => {
+      if (state.coins < price) return;
+      state.coins -= price; state.inv[a.id] = own + 1; save();
+      renderShop(a.id); renderPalette(); renderCoins();
+      const c = $("#shop-items .shop-card.focus"); if (c) { c.classList.remove("bought"); void c.offsetWidth; c.classList.add("bought"); }
+      toast(`${a.label} 샀어요! 내 집에서 놓아 보세요`);
+    };
+    card.append(b);
+    grid.append(card);
+  }
+  if (focus) $("#shop-items .shop-card.focus")?.scrollIntoView({ block: "nearest" });
+}
+
+function openAirport() {
   if (flying) return;
   const here = state.town;
-  $("#air-title").textContent = `${townLabel(viewTown)} 공항`;
-  $("#air-sub").textContent = viewTown === here
-    ? "집을 통째로 비행기에 싣고 다른 마을로 이사해요."
-    : `내 집은 ${townLabel(here)}에 있어요. 출발은 그 마을 공항에서 해요.`;
+  $("#air-title").textContent = `${townLabel(here)} 공항`;
+  $("#air-sub").textContent = "다른 마을은 비행기로만 갈 수 있어요. 집을 통째로 싣고 이사해요.";
   const list = $("#flights"); list.innerHTML = "";
   Object.keys(M.towns).forEach((t, i) => {
     const row = document.createElement("div");
@@ -675,7 +964,7 @@ function openAirport(viewTown) {
     const isHere = t === here;
     row.innerHTML = `<span class="code" role="cell">BZ ${101 + i * 7}</span>` +
       `<span class="dest" role="cell"><img alt="" src="${asset(M.towns[t].icon)}">${townLabel(t)}</span>` +
-      `<span class="st${isHere ? " here" : ""}" role="cell">${isHere ? "현재 위치" : "탑승 가능"}</span>`;
+      `<span class="st${isHere ? " now" : ""}" role="cell">${isHere ? "현재 위치" : "탑승 가능"}</span>`;
     const go = document.createElement("button");
     go.type = "button"; go.textContent = isHere ? "—" : "출발";
     go.disabled = isHere;
@@ -692,6 +981,7 @@ async function fly(dest) {
   const from = state.town;
   if (dest === from || flying) return;
   flying = true; closeHouse();
+  showIslands([from, dest]);
   const lvl = state.level, lv = levelInfo(lvl), ext = L.exteriors[lvl].bbox;
   const b0 = myBox(), spot = findSpot(dest, lvl), b1 = boxAt(lvl, dest, spot[0], spot[1]);
   const fl = $("#flight"); fl.innerHTML = "";
@@ -767,9 +1057,9 @@ async function fly(dest) {
   state.town = dest; state.pos[dest] = spot.map((v) => Math.round(v)); save();
   fl.innerHTML = "";
   apFrom.classList.remove("away"); apTo.classList.remove("away");
-  renderHouses(); renderStatus(); hop(myHouseEl());
   flying = false;
-  toast(`${townLabel(dest)}에 도착했어요! 집을 끌어서 자리를 잡아 보세요`);
+  renderHouses(); renderStatus(); hop(myHouseEl()); applyCam();
+  toast(`${townLabel(dest)}에 도착했어요! 조이스틱이나 끌어서 자리를 잡아 보세요`);
 }
 
 /* ---------- 집: 외관 ↔ 실내 ---------- */
@@ -910,24 +1200,14 @@ function renderProfile() {
       `<div class="entry-top">${e.meal ? `<span class="meal">${escapeHtml(e.meal)}</span>` : ""}<h5>${escapeHtml(e.menu)}</h5></div>` +
       (e.memo ? `<p class="memo">${escapeHtml(e.memo)}</p>` : "") +
       (e.ing?.length ? `<p class="ing">${e.ing.map(escapeHtml).join(" · ")}</p>` : "") + `</div>`;
-    if (!mine && e.ing?.length) {
-      const c = document.createElement("button");
-      c.type = "button"; c.className = "cart small"; c.textContent = "재료 담기";
-      c.setAttribute("aria-label", `${e.menu} 재료 B마트에 담기`);
-      c.onclick = () => toast(`${e.ing.join(", ")} 담기 (B마트 연동 예정)`);
-      it.querySelector(".body").append(c);
-    }
+    if (!mine && e.ing?.length) it.querySelector(".body").append(bmartButton(e.ing, e.menu, true));
     dayBox.querySelector(".meals").append(it);
   }
 }
 
 /* ---------- 하단 바 ---------- */
-// 지금 보고 있는 마을: 이웃 집 안이면 그 마을, 지도면 화면 가운데 섬, 아니면 내 마을
-function viewedTown() {
-  if (house) return house.owner === "me" ? state.town : house.owner.town;
-  const [cx, cy] = camCenter();
-  return Object.keys(ISLANDS).find((t) => { const [ix, iy] = ISLANDS[t]; return cx >= ix && cx <= ix + ISL_W && cy >= iy && cy <= iy + ISL_H; }) || state.town;
-}
+// 지금 보고 있는 마을 = 내 마을 (이웃 집 안이면 그 집 마을)
+const viewedTown = () => (house && house.owner !== "me" ? house.owner.town : state.town);
 function renderBottomBar() {
   document.querySelectorAll(".bottom-bar [data-go]").forEach((b) => {
     const g = b.dataset.go;
@@ -938,11 +1218,11 @@ function renderBottomBar() {
 }
 function wireBottomBar() {
   const go = {
-    map: () => { if (house) closeHouse(); else { const [ix, iy] = ISLANDS[state.town]; flyCam(ix + ISL_W / 2, iy + ISL_H / 2, islandFit()); } },
+    map: () => { if (house) closeHouse(); else islandView(); },
     board: () => openBoard(viewedTown()),
     write: () => openUpload(false),
     home: () => { if (house?.owner === "me") { window.scrollTo({ top: 0, behavior: REDUCED ? "auto" : "smooth" }); return; } if (house) closeHouse(); openHouse(state.level, "me"); },
-    air: () => openAirport(viewedTown()),
+    air: () => openAirport(),
   };
   document.querySelectorAll(".bottom-bar [data-go]").forEach((b) => (b.onclick = () => { if (!flying) go[b.dataset.go](); }));
 }
@@ -996,18 +1276,25 @@ function renderFurniture() {
 
 function renderPalette() {
   const pal = $("#palette"); pal.innerHTML = "";
-  for (const a of M.assets.filter((x) => x.group === "furniture")) {
-    const [x0, y0, x1, y1] = L.furniture[a.id], bw = x1 - x0, bh = y1 - y0;
-    const s = Math.min(56 / bw, 48 / bh);
+  const all = M.assets.filter((x) => x.group === "furniture");
+  const owned = all.filter((a) => ownedCount(a.id) > 0), rest = all.filter((a) => ownedCount(a.id) === 0);
+  for (const a of [...owned, ...rest]) {
+    const own = ownedCount(a.id), left = own - placedCount(a.id);
     const b = document.createElement("button");
-    b.type = "button"; b.className = "pal";
-    b.innerHTML = `<div class="thumb"><img alt="" src="${asset(a.id)}" style="width:${CANVAS * s}px;left:${-x0 * s + (56 - bw * s) / 2}px;top:${-y0 * s + (48 - bh * s) / 2}px"></div>${a.label}`;
+    b.type = "button"; b.className = "pal" + (own ? "" : " locked") + (own && left <= 0 ? " used" : "");
+    b.innerHTML = furnThumb(a.id, 56, 48) + `<span class="pal-name">${a.label}</span>` +
+      (own ? `<span class="pal-n">${left > 0 ? `${left}개 남음` : "다 놓음"}</span>` : `<span class="pal-n lock">🛋 상점</span>`);
+    b.setAttribute("aria-label", own ? `${a.label} 놓기, ${left}개 남음` : `${a.label}: 상점에서 사기`);
     b.onclick = () => addItem(a.id);
     pal.append(b);
   }
 }
 function addItem(id) {
   if (!house || house.owner !== "me") return;
+  if (availCount(id) <= 0) {
+    toast(ownedCount(id) ? `가진 ${byId[id].label}은(는) 다 놓았어요. 하나 더 사 올까요?` : `${byId[id].label}은(는) 상점에서 살 수 있어요`);
+    return openShop(id);
+  }
   if ($("#stage").dataset.mode !== "interior") setMode("interior");
   const items = roomItems();
   // 새 가구가 겹치지 않게 놓을 자리를 조금씩 돌려 가며 고른다
@@ -1015,7 +1302,7 @@ function addItem(id) {
   const [ox, oy] = RUG.has(id) ? [0, 0] : OFF[items.length % OFF.length];
   const it = { uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), id, ...placeFor(id, ox, oy, house.level), flip: false };
   items.push(it); save();
-  select(it.uid);
+  select(it.uid); renderPalette();
   toast(`${byId[id].label}을(를) 놓았어요. 끌어서 옮겨 보세요`);
 }
 function select(uid) {
@@ -1057,45 +1344,122 @@ function openBoard(t) {
 function renderPosts() {
   const list = $("#posts"); list.innerHTML = "";
   const t = boardTown;
-  const mine = state.posts.filter((p) => p.town === t);
-  const posts = [...mine, ...SAMPLE_POSTS[t].map((p, i) => ({ ...p, id: `${t}-${i}` }))];
-  for (const p of posts) {
-    const el = document.createElement("article"); el.className = "post";
-    const ph = p.photo ? `<div class="ph" style="background-image:url(${p.photo})"></div>` : `<div class="ph">${p.emoji || "🍚"}</div>`;
-    el.innerHTML = `${ph}<div><h3>${escapeHtml(p.menu)}</h3><div class="meta">${escapeHtml(p.author)}${p.author === "나" ? "" : " · 이웃"}</div>` +
-      (p.ing ? `<div class="ing">재료: ${p.ing.map(escapeHtml).join(", ")}</div>` : "") + `<div class="row"></div></div>`;
-    const row = el.querySelector(".row");
-    for (const r of REACTIONS()) {
+  const posts = [...state.posts.filter((p) => p.town === t), ...SAMPLE_POSTS[t].map((p, i) => ({ ...p, id: `${t}-${i}` }))];
+  for (const p of posts) list.append(postEl(p, t));
+}
+// 이웃이 남긴 한마디 (데모): 글마다 같은 씨앗으로 늘 같은 말 1~2개
+function seededCheers(p, t) {
+  const rnd = seeded(hashStr(String(p.id))), names = neighborsOf(t).map((n) => n.name).filter((n) => n !== p.author);
+  return Array.from({ length: 1 + Math.floor(rnd() * 2) }, () =>
+    ({ by: names[Math.floor(rnd() * names.length)], text: CHEERS[Math.floor(rnd() * CHEERS.length)] }));
+}
+function postEl(p, t) {
+  const el = document.createElement("article"); el.className = "post";
+  const ph = p.photo ? `<div class="ph" style="background-image:url(${p.photo})"></div>` : `<div class="ph">${p.emoji || "🍚"}</div>`;
+  el.innerHTML = `${ph}<div class="post-body"><h3>${escapeHtml(p.menu)}</h3>` +
+    `<div class="meta">${escapeHtml(p.author)}${p.author === "나" ? " (나)" : " · 이웃"}${p.memo ? ` · “${escapeHtml(p.memo)}”` : ""}</div>` +
+    (p.ing ? `<div class="ing">재료 · ${p.ing.map(escapeHtml).join(", ")}</div>` : "") +
+    `<div class="reacts" role="group" aria-label="스티커 반응"></div>` +
+    `<div class="cheers"><ul class="cheer-list" aria-label="한마디"></ul>` +
+    `<button type="button" class="cheer-open" aria-expanded="false">💬 한마디 남기기</button><div class="cheer-chips" hidden></div></div></div>`;
+
+  // 스티커: 누르면 톡 튀고, 스티커가 흩날리고, 한마디가 말풍선으로 뜬다
+  const row = el.querySelector(".reacts");
+  for (const r of REACTIONS()) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "react";
+    const paint = () => {
       const on = !!state.reacted[p.id]?.[r.id];
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "react"; b.setAttribute("aria-pressed", String(on));
-      b.innerHTML = `<img alt="" src="${asset(r.id)}">${r.label} <span>${baseCount(p.id, r.id) + (on ? 1 : 0)}</span>`;
-      b.onclick = () => { (state.reacted[p.id] ||= {})[r.id] = !on; save(); renderPosts(); };
-      row.append(b);
-    }
-    if (p.ing) {
+      b.setAttribute("aria-pressed", String(on));
+      const n = baseCount(p.id, r.id) + (on ? 1 : 0);
+      b.innerHTML = `<img alt="" src="${asset(r.id)}"><span class="lbl">${r.label}</span><span class="n">${n}</span>`;
+      b.setAttribute("aria-label", `${r.label} ${n}`);
+    };
+    paint();
+    b.onclick = () => {
+      const on = !state.reacted[p.id]?.[r.id];
+      (state.reacted[p.id] ||= {})[r.id] = on; save(); paint();
+      if (on) stickerPop(b, r.id);
+    };
+    row.append(b);
+  }
+
+  // 한마디: 칭찬인 척 놀리는 말 고르기
+  const ul = el.querySelector(".cheer-list"), open = el.querySelector(".cheer-open"), chips = el.querySelector(".cheer-chips");
+  const paintCheers = () => {
+    const all = [...seededCheers(p, t), ...(state.comments[p.id] || [])];
+    ul.innerHTML = all.map((c) => `<li class="${c.by === "나" ? "me" : ""}"><b>${escapeHtml(c.by)}</b>${escapeHtml(c.text)}</li>`).join("");
+  };
+  const paintChips = () => {
+    const pick = [...CHEERS].sort(() => Math.random() - .5).slice(0, 5);
+    chips.innerHTML = "";
+    for (const text of pick) {
       const c = document.createElement("button");
-      c.type = "button"; c.className = "cart"; c.textContent = "재료 B마트에 담기";
-      c.onclick = () => toast(`${p.ing.join(", ")} 담기 (B마트 연동 예정)`);
-      row.append(c);
+      c.type = "button"; c.className = "chip"; c.textContent = text;
+      c.onclick = () => {
+        (state.comments[p.id] ||= []).push({ by: "나", text, at: Date.now() }); save();
+        paintCheers(); chips.hidden = true; open.setAttribute("aria-expanded", "false");
+        const li = ul.lastElementChild; li?.classList.add("new");
+      };
+      chips.append(c);
     }
-    const nb = p.author !== "나" && neighborsOf(t).find((n) => n.name === p.author);
-    if (nb) { // 글쓴이 집으로 가서 요리일기 보기
-      const v = document.createElement("button");
-      v.type = "button"; v.className = "ghost small"; v.textContent = `${nb.name}네 요리일기`;
-      v.onclick = () => { $("#board-dlg").close(); if (house) closeHouse(); openHouse(nb.level, { town: t, i: nb.i, name: nb.name }); };
-      row.append(v);
-    }
-    list.append(el);
+    const more = document.createElement("button");
+    more.type = "button"; more.className = "chip more"; more.textContent = "🔀 다른 말";
+    more.onclick = paintChips;
+    chips.append(more);
+  };
+  open.onclick = () => {
+    const show = chips.hidden; chips.hidden = !show; open.setAttribute("aria-expanded", String(show));
+    if (show) paintChips();
+  };
+  paintCheers();
+
+  // B마트: 재료 담기는 따로, 크게
+  if (p.ing?.length) el.append(bmartButton(p.ing, p.menu));
+  return el;
+}
+function bmartButton(ing, menu, small = false) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "bmart" + (small ? " small" : "");
+  b.setAttribute("aria-label", `${menu} 재료 ${ing.length}가지 B마트 장바구니에 담기`);
+  b.innerHTML = `<span class="bm-logo">B마트</span><span class="bm-text"><b>${small ? "재료 담기" : "이 재료 한 번에 담기"}</b>` +
+    (small ? "" : `<small>${ing.map(escapeHtml).join(" · ")}</small>`) + `</span><span class="bm-go" aria-hidden="true">🛒</span>`;
+  b.onclick = () => {
+    b.classList.add("done");
+    b.querySelector(".bm-text b").textContent = small ? "담았어요 ✓" : `장바구니에 ${ing.length}개 담았어요 ✓`;
+    toast(`🛒 B마트 장바구니에 ${ing.join(", ")} 담았어요 (연동 예정)`);
+  };
+  return b;
+}
+function stickerPop(btn, id) {
+  const lines = STICKER_LINES[id] || ["좋아요!"], line = lines[Math.floor(Math.random() * lines.length)];
+  btn.classList.remove("pop"); void btn.offsetWidth; btn.classList.add("pop");
+  const say = document.createElement("span"); say.className = "say"; say.textContent = line; btn.append(say);
+  setTimeout(() => say.remove(), 1900);
+  if (REDUCED) return;
+  for (let i = 0; i < 7; i++) {
+    const im = document.createElement("img"); im.className = "spark"; im.alt = ""; im.src = asset(id);
+    const ang = -Math.PI / 2 + (i - 3) * .42, d = 40 + Math.random() * 30;
+    im.style.setProperty("--dx", Math.cos(ang) * d + "px"); im.style.setProperty("--dy", Math.sin(ang) * d + "px");
+    im.style.setProperty("--r", Math.random() * 90 - 45 + "deg");
+    btn.append(im); setTimeout(() => im.remove(), 800);
   }
 }
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 
 let pendingPhoto = null;
+function setPhoto(src) {
+  pendingPhoto = src;
+  $("#photo-preview").hidden = !src; if (src) $("#photo-preview").src = src;
+  $("#ph-empty").hidden = !!src; $("#ph-change").hidden = !src;
+  $("#photo-drop").classList.toggle("has", !!src);
+  $("#upload-go").classList.toggle("ready", !!src);
+  $("#upload-go-sub").textContent = src ? "오늘 먹은 한 끼를 기록하면 바로 발급돼요" : "먼저 밥 사진을 넣어 주세요 📷";
+}
 function openUpload(first) {
   $("#onboarding-img").src = asset("onboarding_first");
   $("#upload-title").textContent = first ? "첫 밥일지를 써요" : "오늘의 밥일지 쓰기";
-  $("#menu-name").value = ""; $("#menu-ing").value = ""; $("#menu-memo").value = ""; $("#photo").value = ""; pendingPhoto = null;
+  $("#menu-name").value = ""; $("#menu-ing").value = ""; $("#menu-memo").value = ""; $("#photo").value = ""; setPhoto(null);
   const h = new Date().getHours(); // 지금 시간에 맞는 끼니를 미리 골라 둔다
   const meal = h < 10 ? "아침" : h < 15 ? "점심" : h < 21 ? "저녁" : "야식";
   document.querySelector(`#upload-dlg input[name=meal][value="${meal}"]`).checked = true;
@@ -1104,41 +1468,78 @@ function openUpload(first) {
 $("#photo").addEventListener("change", (e) => {
   const f = e.target.files[0]; if (!f) return;
   const img = new Image();
-  img.onload = () => { // 저장 공간을 아끼려고 작게 줄여 둔다
-    const c = document.createElement("canvas"), s = 240 / Math.max(img.width, img.height);
+  img.onload = () => { // 저장 공간을 아끼려고 줄여 둔다 (보상 화면에 크게 보일 만큼)
+    const c = document.createElement("canvas"), s = Math.min(1, 480 / Math.max(img.width, img.height));
     c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
     c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-    pendingPhoto = c.toDataURL("image/jpeg", 0.8); URL.revokeObjectURL(img.src);
-    toast("사진을 골랐어요");
+    setPhoto(c.toDataURL("image/jpeg", 0.8)); URL.revokeObjectURL(img.src);
   };
   img.src = URL.createObjectURL(f);
 });
 $("#upload-go").onclick = () => {
+  if (!pendingPhoto) {
+    const d = $("#photo-drop"); d.classList.remove("shake"); void d.offsetWidth; d.classList.add("shake");
+    return toast("먼저 오늘 먹은 밥 사진을 넣어 주세요 📷");
+  }
   const menu = $("#menu-name").value.trim() || "오늘의 한 끼";
-  const t = $("#board-dlg").open && boardTown ? boardTown : state.town;
   const ing = $("#menu-ing").value.split(/[,，]/).map((x) => x.trim()).filter(Boolean);
   const meal = document.querySelector("#upload-dlg input[name=meal]:checked")?.value || "";
-  const now = Date.now();
-  state.posts.unshift({ id: "me-" + now, at: now, town: t, author: "나", menu, meal, memo: $("#menu-memo").value.trim(),
-    ing: ing.length ? ing : undefined, photo: pendingPhoto, emoji: "🍚" });
+  const now = Date.now(), today = dayStart(now);
+  const firstToday = !state.posts.some((p) => dayStart(p.at || 0) === today);
+  const post = { id: "me-" + now, at: now, town: state.town, author: "나", menu, meal, memo: $("#menu-memo").value.trim(),
+    ing: ing.length ? ing : undefined, photo: pendingPhoto, emoji: "🍚" };
+  state.posts.unshift(post);
+  const earned = COIN_PER_LOG + (firstToday ? COIN_FIRST_TODAY : 0);
+  state.coins += earned; state.coupons.push({ pct: COUPON_PCT, at: now });
   state.onboarded = true; save();
   $("#upload-dlg").close();
   if ($("#board-dlg").open) renderPosts();
   if (house?.owner === "me") renderProfile();
-  toast("내 요리일기에 기록했어요");
-  showCoupon();
+  renderCoins();
+  showReward(post, earned, firstToday);
 };
-function showCoupon() {
+// 오늘까지 며칠 연속으로 썼는지
+function streakDays() {
+  const days = new Set(state.posts.map((p) => dayStart(p.at || 0)));
+  let n = 0, d = dayStart(Date.now());
+  while (days.has(d)) { n++; d = dayStart(d - DAY / 2); }
+  return n;
+}
+function showReward(post, earned, firstToday) {
+  $("#reward-photo").src = post.photo; $("#reward-photo").alt = `${post.menu} 사진`;
+  $("#reward-title").textContent = `${post.menu} 기록 완료`;
+  $("#reward-sub").textContent = `내 요리일기와 ${townLabel(post.town)} 게시판에 올라갔어요. 이웃 반응을 기다려 봐요!`;
+  $("#rw-coin").textContent = `밥알 +${earned}`;
+  $("#rw-coin-sub").textContent = firstToday ? `기본 ${COIN_PER_LOG} + 오늘 첫 기록 보너스 ${COIN_FIRST_TODAY}` : `기본 ${COIN_PER_LOG} (첫 기록 보너스는 내일 또!)`;
+  const st = streakDays();
+  $("#rw-streak").textContent = `${st}일 연속 기록`;
+  $("#rw-streak-sub").textContent = st >= 2 ? `대단해요! 내일 쓰면 ${st + 1}일째` : "내일도 쓰면 연속 기록이 시작돼요";
   $("#coupon-img").src = asset("coupon");
-  const won = (2 + Math.floor(Math.random() * 7)) * 500; // 1,000~4,000원 랜덤
-  $("#coupon-amount").textContent = won.toLocaleString("ko-KR") + "원";
-  $("#coupon-dlg").showModal();
+  $("#coupon-amount").textContent = `${COUPON_PCT}% 할인`;
+  $("#rw-total").textContent = state.coins.toLocaleString("ko-KR");
+  const cf = $("#confetti"); cf.innerHTML = "";
+  if (!REDUCED) for (let i = 0; i < 26; i++) {
+    const c = document.createElement("i");
+    c.style.left = Math.random() * 100 + "%"; c.style.animationDelay = Math.random() * .5 + "s";
+    c.style.background = ["#FF6B3D", "#FFC93C", "#2FA36B", "#4C8DF6", "#2AC1BC"][i % 5];
+    c.style.setProperty("--r", Math.random() * 720 - 360 + "deg");
+    cf.append(c);
+  }
+  $("#reward-dlg").showModal();
 }
 
 /* ---------- 연결 ---------- */
 function wire() {
   $("#app-icon").src = asset("app_icon");
-  $("#post-mine").onclick = () => openUpload(false);
+  $("#coin-chip").onclick = () => openShop();
+  $("#palette-shop").onclick = () => openShop();
+  $("#reward-shop").onclick = () => { $("#reward-dlg").close(); openShop(); };
+  $("#shop-home").onclick = () => {
+    $("#shop-dlg").close();
+    if (house?.owner === "me") { setMode("interior"); return; }
+    if (house) closeHouse();
+    openHouse(state.level, "me");
+  };
   $("#diary-add").onclick = () => openUpload(false);
   $("#intro-edit-btn").onclick = () => {
     $("#intro-input").value = state.intro || "";
@@ -1151,14 +1552,14 @@ function wire() {
   $("#back").onclick = closeHouse;
   $("#toggle-view").onclick = () => setMode($("#stage").dataset.mode === "interior" ? "exterior" : "interior");
   $("#flip").onclick = () => { const it = roomItems().find((x) => x.uid === selectedUid); if (it) { it.flip = !it.flip; save(); renderFurniture(); } };
-  $("#remove").onclick = () => { const items = roomItems(); const i = items.findIndex((x) => x.uid === selectedUid); if (i >= 0) { items.splice(i, 1); save(); select(null); } };
+  $("#remove").onclick = () => { const items = roomItems(); const i = items.findIndex((x) => x.uid === selectedUid); if (i >= 0) { items.splice(i, 1); save(); select(null); renderPalette(); } };
   // confirm() 대신 두 번 누르기로 확인 (artifact 같은 샌드박스에서는 confirm 이 막힌다)
   $("#clear").onclick = (e) => {
     const b = e.currentTarget;
     if (!house) return;
     if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "한 번 더 누르면 비워요"; setTimeout(() => { delete b.dataset.armed; b.textContent = "방 비우기"; }, 2500); return; }
     delete b.dataset.armed; b.textContent = "방 비우기";
-    state.rooms[house.level] = []; save(); select(null);
+    state.rooms[house.level] = []; save(); select(null); renderPalette();
   };
   $("#stage").addEventListener("pointerdown", (e) => { if (e.target === e.currentTarget || e.target.id === "furn-layer") select(null); });
   document.querySelectorAll("[data-close]").forEach((b) => (b.onclick = () => b.closest("dialog").close()));
@@ -1171,10 +1572,12 @@ function wire() {
   await loadData();
   if (!M.towns[state.town]) state.town = "dorm";
   vp = $("#viewport"); world = $("#world");
-  prepGeometry(); buildNeighbors();
+  migrateInventory();
+  prepGeometry(); buildNeighbors(); placeShops();
   wire(); renderWorld(); renderLevelSelect(); renderPalette(); renderHouses(); renderStatus();
-  wireCamera();
+  wireCamera(); wireJoystick();
+  const tick = () => window.BAB_LANDMARK_TICK(world); tick(); setInterval(tick, 1000);   // 전자레인지·타이머 10분 카운트다운
   const [ix, iy] = ISLANDS[state.town];
-  centerOn(ix + ISL_W / 2, iy + ISL_H / 2, islandFit()); // 처음엔 내 집이 있는 섬 전체
+  centerOn(ix + ISL_W / 2, iy + ISL_H / 2, islandFit()); // 처음엔 내 집이 있는 섬 전체 (다른 섬은 공항으로)
   if (!state.onboarded) openUpload(true);
 })();
